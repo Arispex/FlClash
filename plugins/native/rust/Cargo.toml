@@ -12,9 +12,9 @@ flutter_rust_bridge = "=2.13.0"
 encoding_rs = "0.8"
 ropey = { version = "1.6.1", default-features = false, features = ["simd"] }
 
-# The IPC server exists so a desktop Core process can talk to the app. Android
-# loads the Core in-process, so nothing below is built into the Android library.
-[target.'cfg(not(target_os = "android"))'.dependencies]
+# The IPC server exists so a desktop Core process can talk to the app. A phone
+# never listens for a Core, so nothing below is built into its library.
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 interprocess = { version = "2", features = ["tokio"] }
 tokio = { version = "1.54.1", features = ["io-util", "macros", "rt", "sync", "time"] }
 global-hotkey = "0.8"

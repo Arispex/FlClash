@@ -22,8 +22,14 @@ class Target {
   String toString() => '$os/$architecture';
 }
 
-String rustTargetTriple(CodeConfig code) =>
-    rustTriple(code.targetOS, code.targetArchitecture);
+String rustTargetTriple(CodeConfig code) {
+  final triple = rustTriple(code.targetOS, code.targetArchitecture);
+  return code.targetOS == OS.iOS &&
+          code.iOS.targetSdk == IOSSdk.iPhoneSimulator &&
+          code.targetArchitecture == Architecture.arm64
+      ? '$triple-sim'
+      : triple;
+}
 
 String rustTriple(OS os, Architecture architecture) {
   final arch = switch (architecture) {
@@ -36,6 +42,7 @@ String rustTriple(OS os, Architecture architecture) {
     OS.android when arch == 'armv7' => 'armv7-linux-androideabi',
     OS.android => '$arch-linux-android',
     OS.macOS => '$arch-apple-darwin',
+    OS.iOS => '$arch-apple-ios',
     OS.linux => '$arch-unknown-linux-gnu',
     OS.windows => '$arch-pc-windows-msvc',
     final other => throw BuildException('No Rust target for $other'),
