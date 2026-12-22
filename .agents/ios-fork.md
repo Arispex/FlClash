@@ -45,11 +45,18 @@ List the current set with `git diff --stat --diff-filter=M origin/main HEAD`.
 
 ## Merging Upstream
 
-`origin` is upstream, read only for us; the fork is the other remote. `main` mirrors upstream and the iOS work lives on
-its own branch. Merge rather than rebase, since the branch is published. Commit and push only when the user asks.
+`origin` is upstream, read only for us; the fork is the other remote. It has two long-lived branches:
 
-1. Start from a clean tree, then `git fetch origin` and read `git log --oneline HEAD..origin/main`. If upstream has
-   added an `ios/` of its own, stop and ask the user: the two then need a decision, not a merge.
+- `main` mirrors upstream. Never commit to it or merge the iOS work into it; it only fast-forwards, with
+  `git push <fork> origin/main:main` or Sync fork on GitHub.
+- `ios` holds the iOS work and is the default branch, so its README, its manual workflow runs and any schedule are the
+  ones GitHub uses. Upstream is merged into it, not rebased under it, since it is published.
+
+Commit and push only when the user asks. A push to `ios` that changes more than Markdown starts a build
+and cancels the one still running.
+
+1. Start on `ios` with a clean tree, then `git fetch origin` and read `git log --oneline HEAD..origin/main`. If
+   upstream has added an `ios/` of its own, stop and ask the user: the two then need a decision, not a merge.
 2. `git merge --no-commit origin/main`, and resolve by the table above. For a generated file or a lock file take
    upstream's side: the fork's `plugins/native/rust/Cargo.lock` holds an older `libc` for no recorded reason. Then
    `git submodule update --init --recursive`.
@@ -132,6 +139,9 @@ A new destination needs nothing on the native side: its label and `Glyph` are se
 
 ## The Unsigned IPA
 
+- `ios.yaml` is the only workflow enabled on the fork. Upstream's `build`, `issue-gate` and `pages` are disabled in the
+  repository's Actions settings, not in their files, which would conflict. A workflow upstream adds later starts out
+  enabled: ask the user whether to disable it.
 - The workflow takes the Flutter and Go versions from `build.yaml`, so a merge moves them. Its runner and Xcode are its
   own: an SDK older than iOS 27 may lay the tab bar out differently on iPhone Duo. Move both together.
 - The signer chooses the App Group, and signing tools leave the `AppGroup` key of `Info.plist` alone. So `Shared.swift`

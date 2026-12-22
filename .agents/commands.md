@@ -35,8 +35,8 @@ device, build the Core once with that script, then use `flutter build ios` or `f
 
 `METHOD=unsigned` needs no account: it strips every signature and leaves `Local.xcconfig` out, for others to sign.
 `.github/workflows/ios.yaml` builds that IPA on every branch push that changes more than Markdown and keeps it as an
-artifact of the run, whose summary shows `.github/ios_signing.md`. It publishes no release. GitHub offers a manual run, and
-would run a schedule, only while the file is on the default branch.
+artifact of the run, whose summary shows `.github/ios_signing.md`. It publishes no release. A manual run works too, since
+the file is on the fork's default branch, `ios`.
 
 Artifacts land in `dist/` as `FlClash-<version>-<os>-<arch>[-<form>].<ext>`, with `manifest.json` and
 `FlClash-<version>-SHA256SUMS`; see Packaging in `architecture.md`.
