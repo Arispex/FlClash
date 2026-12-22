@@ -22,10 +22,25 @@ enum Shared {
 
     private static func container() throws -> URL {
         let group = Bundle.main.object(forInfoDictionaryKey: "AppGroup") as? String ?? ""
-        guard let url = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else {
-            throw CoreError("App Group \(group) is unavailable")
+        for candidate in [group] + profileGroups() {
+            if let url = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: candidate) {
+                return url
+            }
         }
-        return url
+        throw CoreError("App Group \(group) is unavailable")
+    }
+
+    /// Re-signing an IPA grants the groups of the signer's profile and leaves the one in Info.plist behind.
+    private static func profileGroups() -> [String] {
+        guard let file = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
+            let data = try? Data(contentsOf: file),
+            let start = data.range(of: Data("<?xml".utf8)),
+            let end = data.range(of: Data("</plist>".utf8), in: start.lowerBound..<data.endIndex),
+            let plist = try? PropertyListSerialization.propertyList(
+                from: data[start.lowerBound..<end.upperBound], format: nil) as? [String: Any],
+            let entitlements = plist["Entitlements"] as? [String: Any]
+        else { return [] }
+        return (entitlements["com.apple.security.application-groups"] as? [String] ?? []).sorted()
     }
 }
 

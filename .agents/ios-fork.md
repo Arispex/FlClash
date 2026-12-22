@@ -14,6 +14,7 @@ Files only the fork has, which upstream cannot conflict with:
 - `ios/`: the app, the packet tunnel extension and the Xcode project.
 - `lib/core/ios/`: the Core backend that moves between the app and the extension.
 - `lib/widgets/app_navigation_dock.dart` and `lib/providers/tab_bar.dart`: the tab bar.
+- `.github/workflows/ios.yaml` and `.github/ios_signing.md`: the unsigned IPA for others to sign.
 - `tool/build_ios_core.sh`, `tool/package_ios.sh`, and the tests in `test/core/ios/`, `test/providers/tab_bar_test.dart`
   and `test/widgets/app_navigation_dock_test.dart`.
 
@@ -127,6 +128,14 @@ A new destination needs nothing on the native side: its label and `Glyph` are se
 - To see the shell without a profile or the first-run disclaimer, build a throwaway entry point with
   `flutter build ios --simulator -t`, showing `HomePage` with the overrides `test/widgets/navigation_dock_test.dart` uses.
   Keep it out of the repository. The disclaimer in the real app is the user's to accept, not an agent's.
+
+## The Unsigned IPA
+
+- The workflow takes the Flutter and Go versions from `build.yaml`, so a merge moves them. Its runner and Xcode are its
+  own: an SDK older than iOS 27 may lay the tab bar out differently on iPhone Duo. Move both together.
+- The signer chooses the App Group, and signing tools leave the `AppGroup` key of `Info.plist` alone. So `Shared.swift`
+  falls back to the groups of the embedded profile, in the app and in the extension alike.
+- The app starts the extension as its own bundle ID plus `.tunnel`.
 
 ## Known Limits
 
