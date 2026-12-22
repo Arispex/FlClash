@@ -28,6 +28,18 @@ fi
 
 export CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-$PWD/concord/target}
 export IPHONEOS_DEPLOYMENT_TARGET=16.0
+
+# No local path lands in the binary; of the prefixes that match, the last one wins.
+rust_flags=()
+c_flags=()
+for map in "$HOME=~" "$PWD=." "$CARGO_TARGET_DIR=/target" "${CARGO_HOME:-$HOME/.cargo}=/cargo"; do
+  rust_flags+=("--remap-path-prefix=$map")
+  c_flags+=("-ffile-prefix-map=$map")
+done
+export CARGO_ENCODED_RUSTFLAGS
+CARGO_ENCODED_RUSTFLAGS=$(IFS=$'\x1f'; echo "${rust_flags[*]}")
+export "CFLAGS_${target//-/_}=${c_flags[*]}" "CXXFLAGS_${target//-/_}=${c_flags[*]}"
+
 (cd concord && cargo build --locked --release --target "$target" -p concord-ios)
 
 out=build/concord/$platform

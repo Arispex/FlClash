@@ -9,6 +9,7 @@ SHELL := /bin/bash
 ##> DRY=1          package: print artifact names and steps, build nothing
 ##> APP_ENV=name   package: dev, pre (default) or stable
 ##> TAG=vX.Y.Z     package: release tag to name the build after
+##> METHOD=name    package-ios: development (default), ad-hoc or app-store
 ##> DEVICE=id      run: flutter device to run on
 ##> KIND=name      release-plan: pre (default) or stable
 
@@ -28,7 +29,7 @@ COMMENT_FILES = $(or $(FILES),$(shell git diff HEAD --name-only --diff-filter=d;
 	fmt fmt-check analyze test coverage lint hooks-test comment-density plugins-check setup-hooks-test \
 	rust-check changelog-verify check precommit \
 	core-build core-fmt core-check core-test core-sent-config core-gate core-schema \
-	package package-android package-windows package-macos package-linux package-dry manifest \
+	package package-android package-windows package-macos package-linux package-ios package-dry manifest \
 	run release-plan clean clean-core
 
 help: ## List every target and variable
@@ -180,6 +181,9 @@ package-macos: ## Package the macOS dmg (on macOS, elsewhere with DRY=1)
 
 package-linux: ## Package Linux deb, rpm and AppImage (on Linux, elsewhere with DRY=1)
 	$(PACKAGE) linux $(PACKAGE_FLAGS)
+
+package-ios: ## Package a signed iOS IPA (on macOS); METHOD=, APP_ENV=
+	$(if $(APP_ENV),APP_ENV=$(APP_ENV)) tool/package_ios.sh $(METHOD)
 
 package-dry: ## Print what package would build for this host
 	$(PACKAGE) --dry-run $(PACKAGE_FLAGS)

@@ -27,6 +27,12 @@ dart tool/package.dart macos --arch amd64  # the Intel package, on an Apple Sili
 dart tool/package.dart linux --dry-run --arch arm64   # names and steps only, any platform
 ```
 
+The iOS app is outside that packager. `make package-ios` (`METHOD=ad-hoc` or `app-store` for the other exports) builds the
+Core with `tool/build_ios_core.sh`, archives, and exports `dist/FlClash-<version>-ios-arm64.ipa`. It signs with the
+`APP_BUNDLE_ID` and `APP_TEAM` of `ios/Config/Local.xcconfig`, which is never committed; the team needs the Network
+Extension capability and the App Group `group.<APP_BUNDLE_ID>`. An `app-store` export uploads nothing. For a run on a
+device, build the Core once with that script, then use `flutter build ios` or `flutter run`.
+
 Artifacts land in `dist/` as `FlClash-<version>-<os>-<arch>[-<form>].<ext>`, with `manifest.json` and
 `FlClash-<version>-SHA256SUMS`; see Packaging in `architecture.md`.
 
