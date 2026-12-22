@@ -1,0 +1,149 @@
+import Flutter
+import Network
+import NetworkExtension
+
+/// What lib/core/ios/tunnel.dart calls: the Core in this process and the packet tunnel's lifecycle.
+@MainActor
+final class CorePlugin {
+    private static let startTimeout: TimeInterval = 60
+    private static let stopTimeout: TimeInterval = 15
+    private let channel: FlutterMethodChannel
+    private let monitor = NWPathMonitor()
+    private var manager: NETunnelProviderManager?
+    private var observer: NSObjectProtocol?
+
+    init(messenger: FlutterBinaryMessenger) {
+        channel = FlutterMethodChannel(name: "com.follow.clash/ios_core", binaryMessenger: messenger)
+        channel.setMethodCallHandler { [weak self] call, result in
+            Task { @MainActor in
+                do { result(try await self?.handle(call.method)) } catch {
+                    result(FlutterError(code: "ios_core", message: error.localizedDescription, details: nil))
+                }
+            }
+        }
+    }
+
+    private func handle(_ method: String) async throws -> Any? {
+        switch method {
+        case "homePath": return try Shared.home().path
+        case "startCore": try startCore()
+        case "systemDns": return Shared.systemDNS()
+        case "watch": watch()
+        case "status": return Self.name(try await loaded()?.connection.status ?? .invalid)
+        case "start": try await start()
+        case "stop": try await stop()
+        case Shared.messageSession, Shared.messageMemory: return try await ask(method)
+        default: return FlutterMethodNotImplemented
+        }
+        return nil
+    }
+
+    private func startCore() throws {
+        // The app has no 50 MiB limit, unlike the extension the Core's defaults are for.
+        var options = ConcordIosOptions(worker_threads: 4, memory_limit: 1 << 30, memory_safety_margin: 128 << 20)
+        guard concord_start(&options) == 0 else { throw CoreError("the Core did not start") }
+    }
+
+    private func watch() {
+        guard observer == nil else { return }
+        observer = NotificationCenter.default.addObserver(
+            forName: .NEVPNStatusDidChange, object: nil, queue: .main
+        ) { [weak self] note in
+            guard let connection = note.object as? NEVPNConnection else { return }
+            Task { @MainActor in await self?.report(connection) }
+        }
+        monitor.pathUpdateHandler = { [weak self] path in
+            let state: [String: Any] = [
+                "wifi": path.usesInterfaceType(.wifi) || path.availableInterfaces.contains { $0.type == .wifi },
+                "vpn": path.usesInterfaceType(.other),
+            ]
+            Task { @MainActor in self?.channel.invokeMethod("network", arguments: state) }
+        }
+        monitor.start(queue: .main)
+    }
+
+    private func report(_ connection: NEVPNConnection) async {
+        let status = connection.status
+        let error = status == .disconnected ? await Self.lastError(connection) : nil
+        channel.invokeMethod("status", arguments: [
+            "status": Self.name(status), "error": error?.localizedDescription ?? NSNull(),
+        ])
+    }
+
+    private func loaded() async throws -> NETunnelProviderManager? {
+        // The simulator has no VPN service to ask.
+        #if !targetEnvironment(simulator)
+        if manager == nil { manager = try await NETunnelProviderManager.loadAllFromPreferences().first }
+        #endif
+        return manager
+    }
+
+    private func start() async throws {
+        manager = nil
+        let manager = try await loaded() ?? NETunnelProviderManager()
+        if manager.connection.status == .connected { return }
+        let settings = NETunnelProviderProtocol()
+        settings.providerBundleIdentifier = Bundle.main.bundleIdentifier! + ".tunnel"
+        settings.serverAddress = "FlClash"
+        manager.protocolConfiguration = settings
+        manager.localizedDescription = "FlClash"
+        manager.isEnabled = true
+        try await manager.saveToPreferences()
+        // A manager saved for the first time starts only after it is loaded again.
+        try await manager.loadFromPreferences()
+        self.manager = manager
+        try manager.connection.startVPNTunnel()
+        var began = false
+        let deadline = Date().addingTimeInterval(Self.startTimeout)
+        while Date() < deadline {
+            try await Task.sleep(nanoseconds: 100_000_000)
+            switch manager.connection.status {
+            case .connected: return
+            case .connecting: began = true
+            case .disconnected where began:
+                throw await Self.lastError(manager.connection) ?? CoreError("the tunnel ended while starting")
+            default: break
+            }
+        }
+        manager.connection.stopVPNTunnel()
+        throw CoreError("the tunnel did not start in \(Int(Self.startTimeout))s")
+    }
+
+    private func stop() async throws {
+        guard let connection = try await loaded()?.connection else { return }
+        connection.stopVPNTunnel()
+        let deadline = Date().addingTimeInterval(Self.stopTimeout)
+        while connection.status != .disconnected && connection.status != .invalid {
+            guard Date() < deadline else { throw CoreError("the tunnel did not stop in \(Int(Self.stopTimeout))s") }
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+    }
+
+    private func ask(_ message: String) async throws -> Any? {
+        guard let session = try await loaded()?.connection as? NETunnelProviderSession else {
+            throw CoreError("no tunnel is configured")
+        }
+        let reply: Data? = try await withCheckedThrowingContinuation { continuation in
+            do {
+                try session.sendProviderMessage(Data(message.utf8)) { continuation.resume(returning: $0) }
+            } catch { continuation.resume(throwing: error) }
+        }
+        guard let reply else { throw CoreError("the tunnel did not answer") }
+        return try JSONSerialization.jsonObject(with: reply)
+    }
+
+    private static func lastError(_ connection: NEVPNConnection) async -> Error? {
+        await withCheckedContinuation { continuation in
+            connection.fetchLastDisconnectError { continuation.resume(returning: $0) }
+        }
+    }
+
+    private static func name(_ status: NEVPNStatus) -> String {
+        switch status {
+        case .connected, .reasserting: return "connected"
+        case .connecting: return "connecting"
+        case .disconnecting: return "disconnecting"
+        default: return "disconnected"
+        }
+    }
+}

@@ -115,7 +115,9 @@ class TailscaleView extends StatelessWidget {
         children: [
           Consumer(
             builder: (context, ref, _) {
-              final tun = (isAndroid ?? system.isAndroid)
+              final tun = system.isIOS
+                  ? true
+                  : (isAndroid ?? system.isAndroid)
                   ? ref.watch(vpnSettingProvider.select((s) => s.enable))
                   : ref.watch(
                       patchClashConfigProvider.select((s) => s.tun.enable),

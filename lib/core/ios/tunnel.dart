@@ -1,0 +1,106 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:fl_clash/common/constant.dart';
+import 'package:fl_clash/common/exception.dart';
+import 'package:flutter/services.dart';
+import 'package:native/native.dart' show NetworkState;
+
+typedef TunnelSession = ({
+  String path,
+  String token,
+  String? digest,
+  DateTime startedAt,
+});
+
+typedef TunnelStatus = ({bool running, String? error});
+
+/// The packet tunnel and the Core inside the app, as `CorePlugin.swift` runs them.
+class IosTunnel {
+  final MethodChannel _channel;
+  final _statuses = StreamController<TunnelStatus>.broadcast();
+  final _networks = StreamController<NetworkState>.broadcast();
+
+  IosTunnel([this._channel = const MethodChannel('$packageName/ios_core')]) {
+    _channel.setMethodCallHandler(_onCall);
+  }
+
+  /// Only a tunnel that has settled is reported.
+  Stream<TunnelStatus> get statuses => _statuses.stream;
+
+  Stream<NetworkState> get networks => _networks.stream;
+
+  Future<void> _onCall(MethodCall call) async {
+    final arguments = call.arguments as Map;
+    switch (call.method) {
+      case 'status':
+        final running = _running(arguments['status'] as String);
+        if (running != null) {
+          _statuses.add((
+            running: running,
+            error: arguments['error'] as String?,
+          ));
+        }
+      case 'network':
+        _networks.add(
+          NetworkState(
+            wifi: arguments['wifi'] as bool,
+            vpn: arguments['vpn'] as bool,
+          ),
+        );
+      default:
+        throw MissingPluginException();
+    }
+  }
+
+  static bool? _running(String status) => switch (status) {
+    'connected' => true,
+    'disconnected' => false,
+    _ => null,
+  };
+
+  Future<T> _call<T>(String method) async {
+    try {
+      return await _channel.invokeMethod<T>(method) as T;
+    } on PlatformException catch (error) {
+      throw MessageException(error.message ?? error.code);
+    }
+  }
+
+  Future<void> startCore() => _call('startCore');
+
+  Future<void> close() async {
+    _channel.setMethodCallHandler(null);
+    await _statuses.close();
+    await _networks.close();
+  }
+
+  Future<List<String>> systemDns() async =>
+      (await _call<List<Object?>>('systemDns')).cast<String>();
+
+  Future<void> watch() => _call('watch');
+
+  Future<bool> isRunning() async =>
+      _running(await _call<String>('status')) ?? false;
+
+  Future<void> start() => _call('start');
+
+  Future<void> stop() => _call('stop');
+
+  Future<TunnelSession> session() async {
+    final reply = await _call<Map<Object?, Object?>>('session');
+    final path = reply['path'];
+    final token = reply['token'];
+    if (path is! String || token is! String) {
+      throw const MessageException('the tunnel has no Core session');
+    }
+    return (
+      path: path,
+      token: token,
+      digest: reply['digest'] as String?,
+      startedAt: DateTime.fromMillisecondsSinceEpoch(reply['startedAt'] as int),
+    );
+  }
+}
+
+final iosTunnel = Platform.isIOS ? IosTunnel() : null;

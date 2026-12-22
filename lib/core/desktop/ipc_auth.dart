@@ -43,9 +43,7 @@ final class IpcHandshake {
       if (frame.length != _nonceLength) {
         throw const IpcAuthException('the peer did not open with a nonce');
       }
-      final ours = Uint8List.fromList(
-        List<int>.generate(_nonceLength, (_) => _random.nextInt(256)),
-      );
+      final ours = _nonceOf(_random);
       _initiatorNonce = Uint8List.fromList(frame);
       _responderNonce = ours;
       return Uint8List.fromList([
@@ -64,14 +62,49 @@ final class IpcHandshake {
     return null;
   }
 
-  List<int> _proof(int role, List<int> initiator, List<int> responder) {
-    final data = BytesBuilder(copy: false)
-      ..add(utf8.encode(_label))
-      ..addByte(role)
-      ..add(initiator)
-      ..add(responder);
-    return Hmac(sha256, _key).convert(data.takeBytes()).bytes;
+  List<int> _proof(int role, List<int> initiator, List<int> responder) =>
+      _proofOf(_key, role, initiator, responder);
+}
+
+/// The dialling side, for a Core that listens. It sends its own proof only
+/// after the listener's has checked out.
+final class IpcDialHandshake {
+  final List<int> _key;
+  final Uint8List nonce;
+
+  IpcDialHandshake(String token, {Random? random})
+    : _key = utf8.encode(token),
+      nonce = _nonceOf(random ?? Random.secure());
+
+  Uint8List answer(List<int> frame) {
+    if (frame.length != _nonceLength + _proofLength) {
+      throw const IpcAuthException('the peer sent a malformed proof');
+    }
+    final theirs = frame.sublist(0, _nonceLength);
+    final expected = _proofOf(_key, _responderRole, nonce, theirs);
+    if (!_constantTimeEquals(expected, frame.sublist(_nonceLength))) {
+      throw const IpcAuthException('the peer does not know the session token');
+    }
+    return Uint8List.fromList(_proofOf(_key, _initiatorRole, nonce, theirs));
   }
+}
+
+Uint8List _nonceOf(Random random) => Uint8List.fromList(
+  List<int>.generate(_nonceLength, (_) => random.nextInt(256)),
+);
+
+List<int> _proofOf(
+  List<int> key,
+  int role,
+  List<int> initiator,
+  List<int> responder,
+) {
+  final data = BytesBuilder(copy: false)
+    ..add(utf8.encode(_label))
+    ..addByte(role)
+    ..add(initiator)
+    ..add(responder);
+  return Hmac(sha256, key).convert(data.takeBytes()).bytes;
 }
 
 bool _constantTimeEquals(List<int> expected, List<int> actual) {

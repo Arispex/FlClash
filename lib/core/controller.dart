@@ -18,7 +18,7 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
 
   factory CoreController() {
     return _instance ??= CoreController._(
-      system.isAndroid ? coreLib! : coreService!,
+      coreLib ?? iosBackend ?? coreService!,
     );
   }
 
@@ -67,6 +67,11 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
 
   Service? get androidService => switch (_backend) {
     final CoreLib lib => lib.androidService,
+    _ => null,
+  };
+
+  IosCore? get iosCore => switch (_backend) {
+    final IosCore core => core,
     _ => null,
   };
 
@@ -186,10 +191,11 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
       generation: generation,
     );
     try {
-      final (result, _) = await (
-        apply,
-        preloadInvoke?.call() ?? Future<void>.value(),
-      ).wait;
+      // The iOS tunnel replays the apply this one saves.
+      final preload = iosCore == null
+          ? preloadInvoke?.call()
+          : apply.then((_) => preloadInvoke?.call());
+      final (result, _) = await (apply, preload ?? Future<void>.value()).wait;
       return (result: result, preloadFailure: null);
     } on ParallelWaitError<Object?, (AsyncError?, AsyncError?)> catch (error) {
       final (applyError, preloadError) = error.errors;

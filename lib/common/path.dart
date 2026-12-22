@@ -8,8 +8,15 @@ import 'package:fl_clash/common/release_asset.dart';
 import 'package:fl_clash/common/snowflake.dart';
 import 'package:fl_clash/common/system.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
+
+/// The App Group directory the packet tunnel reads too.
+Future<Directory> _iosHomeDirectory() async {
+  const channel = MethodChannel('$packageName/ios_core');
+  return Directory((await channel.invokeMethod<String>('homePath'))!);
+}
 
 class AppPath {
   static AppPath? _instance;
@@ -19,8 +26,9 @@ class AppPath {
   Completer<Directory> cacheDir = Completer();
 
   @visibleForTesting
-  static Future<Directory> Function() supportDirectory =
-      getApplicationSupportDirectory;
+  static Future<Directory> Function() supportDirectory = Platform.isIOS
+      ? _iosHomeDirectory
+      : getApplicationSupportDirectory;
 
   @visibleForTesting
   static Future<Directory> Function() temporaryDirectory =
@@ -85,14 +93,18 @@ class AppPath {
   }
 
   Future<String> get databasePath async {
-    final mHomeDirPath = await homeDirPath;
-    return join(mHomeDirPath, 'database.sqlite');
+    return join(await _databaseDirPath, 'database.sqlite');
   }
 
   Future<String> get usageDatabasePath async {
-    final mHomeDirPath = await homeDirPath;
-    return join(mHomeDirPath, 'usage.sqlite');
+    return join(await _databaseDirPath, 'usage.sqlite');
   }
+
+  /// Open databases stay out of the App Group: iOS kills an app suspended
+  /// while it holds a file lock there.
+  Future<String> get _databaseDirPath async => Platform.isIOS
+      ? (await getApplicationSupportDirectory()).path
+      : await homeDirPath;
 
   Future<String> get tempFilePath async {
     final mTempDir = await _tempDir.value;

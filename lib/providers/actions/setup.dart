@@ -19,8 +19,42 @@ class SetupAction extends _$SetupAction
   final _setupScheduler = SerialTaskScheduler();
   late final _runs = RunLedger(() => ref);
 
+  StreamSubscription<TunnelChange>? _tunnelChanges;
+
   void observeService() {
     _android?.observe();
+    _tunnelChanges ??= _core.iosCore?.changes.listen(
+      (change) => globalState.safeRun(() => _onTunnelChange(change)),
+    );
+  }
+
+  Future<void> _onTunnelChange(TunnelChange change) async {
+    switch (change) {
+      case TunnelStarted():
+        await setRunning(true);
+      case TunnelStopped(:final error):
+        if (error != null) {
+          dialogs.showBanner(error, level: BannerLevel.error);
+        }
+        await setRunning(false);
+      case TunnelRejoined(:final move):
+        await _follow(move);
+    }
+  }
+
+  Future<void> _follow(CoreMove move) async {
+    final keeps =
+        move.sameCore ||
+        switch (globalState.appliedConfig) {
+          AppliedRunning(:final key) =>
+            move.digest != null && key.digest == move.digest,
+          _ => false,
+        };
+    if (!keeps) {
+      _applier.recordConfig(const AppliedUnknown());
+    }
+    await ref.read(coreActionProvider.notifier)._adoptSession();
+    unawaited(globalState.safeRun(() => applyProfile(silence: true)));
   }
 
   DateTime? _confirmedStart;
@@ -29,7 +63,9 @@ class SetupAction extends _$SetupAction
   var _pendingForceApply = false;
 
   @override
-  void build() {}
+  void build() {
+    ref.onDispose(() => _tunnelChanges?.cancel());
+  }
 
   Future<bool> fullSetup() async {
     ref.read(proxiesActionProvider.notifier).cancelDelayTests();
@@ -80,13 +116,31 @@ class SetupAction extends _$SetupAction
   /// Whether a Core restart ends the run, leaving the fresh Core to be told of it.
   bool get _endsWithCore => _android == null;
 
-  /// With no service to have kept a run, only auto-run asks for one.
+  /// Without a service or a tunnel to have kept a run, only auto-run asks for one.
   @protected
-  Future<int?> restoreService(bool autoRun) => Future.value(autoRun ? 0 : null);
+  Future<int?> restoreService(bool autoRun) async {
+    final since = await _core.iosCore?.runningSince();
+    return since?.millisecondsSinceEpoch ?? (autoRun ? 0 : null);
+  }
 
   @protected
-  Future<void> setListening(bool on) =>
-      on ? _core.api.startEngine() : _core.api.stopEngine();
+  Future<void> setListening(bool on) {
+    final tunnel = _core.iosCore;
+    if (tunnel != null) {
+      return _setTunnel(tunnel, on);
+    }
+    return on ? _core.api.startEngine() : _core.api.stopEngine();
+  }
+
+  Future<void> _setTunnel(IosCore core, bool on) async {
+    if (!on) {
+      await ref.read(usageActionProvider.notifier).collectLast();
+    }
+    final move = on ? await core.startTunnel() : await core.stopTunnel();
+    if (move != null) {
+      await _follow(move);
+    }
+  }
 
   Future<void> _send(
     RunRequest run, {
@@ -96,7 +150,7 @@ class SetupAction extends _$SetupAction
       _android?.send(run, policy: policy, preload: preload) ??
       _listen(run, policy: policy, preload: preload);
 
-  /// The desktop run is the Core's listeners.
+  /// The desktop run is the Core's listeners, the iOS one its packet tunnel.
   Future<void> _listen(
     RunRequest run, {
     required bool policy,
@@ -119,6 +173,8 @@ class SetupAction extends _$SetupAction
       }
       _confirm(listen ? clock.now() : null, show: wanted());
     });
+    // Never splits an apply between the two iOS Cores; a preload is part of one.
+    if (_core.iosCore != null && !preload) return _setupScheduler.run(deliver);
     if (policy || preload) return deliver();
     return _acrossRestart(deliver);
   }

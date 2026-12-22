@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/core/ios/tunnel.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/plugins/wifi_ssid.dart';
 import 'package:fl_clash/providers/app.dart';
@@ -44,7 +45,9 @@ class _ConnectivityManagerState extends ConsumerState<ConnectivityManager> {
     super.initState();
     final stream =
         widget.connectivityStream ??
-        (system.isAndroid ? app!.networkChanges : networkChanges());
+        app?.networkChanges ??
+        iosTunnel?.networks ??
+        networkChanges();
     subscription = stream.listen(_handleResults);
     ref.listenManual(excludeSSIDsProvider.select((state) => state.isNotEmpty), (
       previous,

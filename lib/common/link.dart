@@ -86,8 +86,11 @@ class LinkManager {
   LinkManager._internal();
 
   @visibleForTesting
-  Stream<Uri> Function() uriLinkStream = () =>
-      Platform.isAndroid ? androidLinks() : desktopLinks();
+  Stream<Uri> Function() uriLinkStream = () => Platform.isAndroid
+      ? androidLinks()
+      : Platform.isIOS
+      ? const Stream.empty()
+      : desktopLinks();
 
   Future<void> initAppLinksListen(
     Function(String url) installConfigCallBack,

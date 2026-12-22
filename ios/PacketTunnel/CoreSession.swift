@@ -1,0 +1,79 @@
+import Foundation
+
+/// One JSON-RPC session with the Core in this process.
+final class CoreSession: @unchecked Sendable {
+    private let lock = NSLock()
+    private var session: UInt64 = 0
+    private var nextID = 1
+    private var pending: [Int: CheckedContinuation<[String: Any], Error>] = [:]
+
+    func open() throws {
+        guard concord_start(nil) == 0 else { throw CoreError("the core did not start") }
+        let context = Unmanaged.passRetained(self).toOpaque()
+        let opened = concord_open_callback({ context, data, len in
+            guard let context, let data else { return false }
+            Unmanaged<CoreSession>.fromOpaque(context).takeUnretainedValue()
+                .receive(Data(bytes: data, count: len))
+            return true
+        }, context, { context in
+            guard let context else { return }
+            Unmanaged<CoreSession>.fromOpaque(context).takeRetainedValue().failAll()
+        })
+        guard opened != 0 else { throw CoreError("the core refused the session") }
+        lock.withLock { session = opened }
+    }
+
+    func close() {
+        let closing = lock.withLock { () -> UInt64 in
+            defer { session = 0 }
+            return session
+        }
+        if closing != 0 { concord_close(closing) }
+        failAll()
+    }
+
+    @discardableResult
+    func call(_ method: String, _ params: [String: Any] = [:], timeout: TimeInterval = 30) async throws -> [String: Any] {
+        let (id, target) = lock.withLock { () -> (Int, UInt64) in
+            defer { nextID += 1 }
+            return (nextID, session)
+        }
+        guard target != 0 else { throw CoreError("\(method): the session is closed") }
+        let message = try JSONSerialization.data(
+            withJSONObject: ["jsonrpc": "2.0", "id": id, "method": method, "params": params])
+        return try await withCheckedThrowingContinuation { continuation in
+            lock.withLock { pending[id] = continuation }
+            DispatchQueue.global().asyncAfter(deadline: .now() + timeout) { [weak self] in
+                self?.finish(id, .failure(CoreError("\(method): timed out after \(Int(timeout))s")))
+            }
+            let sent = message.withUnsafeBytes {
+                concord_send(target, $0.bindMemory(to: UInt8.self).baseAddress, $0.count)
+            }
+            if sent == 0 { finish(id, .failure(CoreError("\(method): the session is gone"))) }
+        }
+    }
+
+    private func receive(_ data: Data) {
+        guard let message = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let id = message["id"] as? Int else { return }
+        if let error = message["error"] as? [String: Any] {
+            let detail = (try? JSONSerialization.data(withJSONObject: error))
+                .flatMap { String(data: $0, encoding: .utf8) } ?? "unknown error"
+            finish(id, .failure(CoreError(detail)))
+        } else {
+            finish(id, .success(message["result"] as? [String: Any] ?? [:]))
+        }
+    }
+
+    private func finish(_ id: Int, _ result: Result<[String: Any], Error>) {
+        lock.withLock { pending.removeValue(forKey: id) }?.resume(with: result)
+    }
+
+    private func failAll() {
+        let waiting = lock.withLock { () -> [CheckedContinuation<[String: Any], Error>] in
+            defer { pending.removeAll() }
+            return Array(pending.values)
+        }
+        for continuation in waiting { continuation.resume(throwing: CoreError("the session ended")) }
+    }
+}

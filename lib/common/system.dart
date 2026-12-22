@@ -41,6 +41,10 @@ class System {
 
   bool get isLinux => Platform.isLinux;
 
+  bool get isIOS => Platform.isIOS;
+
+  bool get isMobile => isAndroid || isIOS;
+
   bool get isTV => _isTV;
 
   /// The OS major version: the API level on Android, the macOS major
@@ -160,10 +164,15 @@ class System {
     if (system.isAndroid) {
       await SystemNavigator.pop();
     }
+    if (system.isIOS) {
+      _exitProcess();
+    }
   }
 }
 
 final system = System();
+
+Never _exitProcess() => exit(0);
 
 String? windowsHelperCopyPath() {
   final programFiles = native.programFilesDir();

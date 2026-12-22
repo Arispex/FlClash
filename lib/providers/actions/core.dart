@@ -116,6 +116,18 @@ class CoreAction extends _$CoreAction {
     await _core.api.debugCrash();
   }
 
+  /// The feeds of the old session have ended, so they open again on this one.
+  Future<void> _adoptSession() async {
+    ref.read(coreStatusProvider.notifier).value = CoreStatus.connecting;
+    try {
+      await initCore();
+      ref.read(coreStatusProvider.notifier).value = CoreStatus.connected;
+    } catch (error) {
+      _markStopped(error);
+      rethrow;
+    }
+  }
+
   /// Completes with the final outcome of the restart this call joined.
   Future<bool> restartCore() =>
       ref.read(setupActionProvider.notifier).restartCore();
