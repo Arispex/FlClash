@@ -11,7 +11,8 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     private var pressure: DispatchSourceMemoryPressure?
     private var sampler: DispatchSourceTimer?
     private var monitor: NWPathMonitor?
-    private var lastPath: String?
+    private var lastUplink: Uplink?
+    private var resolver: SystemResolver?
     private var session: [String: Any] = [:]
 
     override func startTunnel(options: [String: NSObject]? = nil) async throws {
@@ -28,6 +29,10 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     override func stopTunnel(with reason: NEProviderStopReason) async {
         log.notice("stopping, reason \(reason.rawValue)")
         await shutDown()
+    }
+
+    override func wake() {
+        updateNetwork(moved: false)
     }
 
     override func handleAppMessage(_ messageData: Data) async -> Data? {
@@ -48,8 +53,8 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     }
 
     private func boot() async throws {
-        // Once the tunnel is up, the system resolver is the tunnel's own.
-        let dns = Shared.systemDNS()
+        let resolver = try SystemResolver()
+        self.resolver = resolver
         startSampler()
         try core.open()
         startPressure()
@@ -58,7 +63,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
             "client": ["name": "flclash-tunnel", "version": "1"],
         ])
         try await core.call("core.init", ["home": try Shared.home().path])
-        try await core.call("network.update", ["dnsServers": dns])
+        try await core.call("network.update", ["dnsServers": [resolver.address]])
         let applied = try await core.call("config.apply", ["source": ["replay": [:] as [String: Any]]], timeout: 45)
         try await core.call("engine.start")
         try await setTunnelNetworkSettings(networkSettings())
@@ -106,6 +111,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
             }
         }
         core.close()
+        resolver?.stop()
         pressure?.cancel()
         sampler?.cancel()
     }
@@ -146,17 +152,42 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         sampler = timer
     }
 
-    /// Only resets connections: the new network's DNS servers cannot be read inside the tunnel.
     private func startMonitor() {
         let monitor = NWPathMonitor(prohibitedInterfaceTypes: [.other, .loopback])
         monitor.pathUpdateHandler = { [weak self] path in
-            guard let self, path.status == .satisfied, let name = path.availableInterfaces.first?.name else { return }
-            defer { self.lastPath = name }
-            guard let last = self.lastPath, last != name else { return }
-            self.log.notice("network \(last, privacy: .public) -> \(name, privacy: .public)")
-            Task { try? await self.core.call("network.update", ["interfaceChanged": true]) }
+            guard let self, let network = Uplink(path) else { return }
+            defer { self.lastUplink = network }
+            guard let last = self.lastUplink else { return }
+            let moved = network.replaces(last)
+            self.log.notice("network \(last.name, privacy: .public) -> \(network.name, privacy: .public), moved \(moved)")
+            self.updateNetwork(moved: moved)
         }
         monitor.start(queue: DispatchQueue(label: "tunnel.path"))
         self.monitor = monitor
+    }
+
+    /// Only another network strands the open connections; otherwise they are the Core's to judge.
+    private func updateNetwork(moved: Bool) {
+        Task {
+            do { try await core.call("network.update", ["interfaceChanged": moved]) } catch {
+                log.error("network.update: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+}
+
+private struct Uplink {
+    let name: String
+    let gateways: Set<String>
+
+    init?(_ path: Network.NWPath) {
+        guard path.status == .satisfied, let interface = path.availableInterfaces.first else { return nil }
+        name = interface.name
+        gateways = Set(path.gateways.map { "\($0)" })
+    }
+
+    /// Two Wi-Fi networks share an interface, and one network's gateways may arrive one by one.
+    func replaces(_ last: Uplink) -> Bool {
+        name != last.name || (!gateways.isEmpty && !last.gateways.isEmpty && gateways.isDisjoint(with: last.gateways))
     }
 }

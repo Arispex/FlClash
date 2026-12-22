@@ -496,6 +496,21 @@ Quick Settings, notification, revoke, and Always-on VPN paths converge on the sa
   watchdog calls `PendingResult.finish()` exactly once; the watchdog releases Android's broadcast lease and does not
   cancel or redefine the underlying lifecycle intent.
 
+### iOS Packet Tunnel
+
+With the VPN off, the app runs the Core inside its own process (`ios/Host/CorePlugin.swift`). With it on, the Core of the
+`ios/PacketTunnel` extension takes over, and the app reaches it over an authenticated Unix socket in the App Group
+(`lib/core/ios/`). The extension starts from the accepted profile the App Group home holds, so it needs no running app.
+
+- **DNS:** inside a running tunnel the system names only the tunnel's own resolver, so the network's servers cannot be
+  read there. `SystemResolver` answers the Core on `::1` and asks through `DNSServiceQueryRecord`, which uses the
+  physical network and follows it when it changes.
+- **Network changes:** another interface, or gateways that share none with the last ones, closes the open connections;
+  any other path update and a wake only reset the resolvers.
+- **Memory:** the system kills the extension at 50 MiB, and the status then falls to disconnected. Loading a text rule
+  set is the peak, not holding it: measured on a phone, 300,000 domains in one file loaded and settled under 9 MiB, and
+  500,000 were killed while loading.
+
 ### Concord Core
 
 `concord/` is the Rust core: its own git repository (remote `concord-net/concord`), checked out in the FlClash root and not
