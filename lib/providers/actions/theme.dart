@@ -12,9 +12,10 @@ class ThemeAction extends _$ThemeAction {
     });
   }
 
-  void updateViewSize(Size size) {
+  void updateViewSize(Size size, {bool tabBarOnly = false}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(viewSizeProvider.notifier).value = size;
+      ref.read(tabBarOnlyProvider.notifier).value = tabBarOnly;
     });
   }
 }

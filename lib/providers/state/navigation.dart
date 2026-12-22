@@ -37,7 +37,9 @@ NavigationItemsState navigationItemsState(Ref ref) {
 NavigationItemsState currentNavigationItemsState(Ref ref) {
   final viewWidth = ref.watch(viewWidthProvider);
   final navigationItemsState = ref.watch(navigationItemsStateProvider);
-  final navigationItemMode = switch (viewWidth <= maxMobileWidth) {
+  final hasTabBar =
+      viewWidth <= maxMobileWidth || ref.watch(tabBarOnlyProvider);
+  final navigationItemMode = switch (hasTabBar) {
     true => NavigationItemMode.mobile,
     false => NavigationItemMode.desktop,
   };
@@ -133,7 +135,8 @@ DashboardState dashboardState(Ref ref) {
 
 @riverpod
 MoreToolsSelectorState moreToolsSelectorState(Ref ref) {
-  final viewMode = ref.watch(viewModeProvider);
+  final hasTabBar =
+      ref.watch(isMobileViewProvider) || ref.watch(tabBarOnlyProvider);
   final navigationItems = ref
       .watch(
         navigationItemsStateProvider.select((state) {
@@ -146,7 +149,7 @@ MoreToolsSelectorState moreToolsSelectorState(Ref ref) {
                 NavigationItemMode.desktop,
               );
               if (isMore && !isDesktop) return true;
-              if (viewMode != ViewMode.mobile || !isMore) {
+              if (!hasTabBar || !isMore) {
                 return false;
               }
               return true;

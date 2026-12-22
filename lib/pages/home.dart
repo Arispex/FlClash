@@ -12,7 +12,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:prism_ui/prism_ui.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
@@ -73,11 +72,18 @@ class _HomeShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(navigationStateProvider);
-    final showBar = _usesRootNavigator(ref, state.pageLabel);
+    final strip = AppNavigationDock.stripOf(context, native: system.isIOS);
+    final showBar =
+        _usesRootNavigator(ref, state.pageLabel) ||
+        !ref.watch(isMobileViewProvider) &&
+            AppNavigationDock.replacesSidebar(context, native: system.isIOS);
     final navigationItems = state.navigationItems;
-    final floating = ref.watch(
-      appSettingProvider.select((state) => state.floatingNavigationBar),
-    );
+    final floating =
+        system.isIOS ||
+        ref.watch(
+          appSettingProvider.select((state) => state.floatingNavigationBar),
+        );
+    final atFoot = showBar && strip == EdgeInsets.zero;
     return Surface(
       color: SurfaceLevel.page.colorOf(context.colorScheme),
       child: Column(
@@ -89,10 +95,10 @@ class _HomeShell extends ConsumerWidget {
                   child: FocusTraversalGroup(
                     policy: PageTraversalPolicy(),
                     child: BottomInsetScope(
-                      inset: showBar && floating
+                      inset: atFoot && floating
                           ? NavigationDock.insetOf(context)
                           : 0,
-                      child: _BodyPadding(hasBottomBar: showBar, child: child),
+                      child: _BodyPadding(hasBottomBar: atFoot, child: child),
                     ),
                   ),
                 ),
@@ -104,7 +110,9 @@ class _HomeShell extends ConsumerWidget {
                     visible: showBar && floating,
                     child: BarItemPresence.held(
                       child: _NavigationPadding(
-                        child: NavigationDock(
+                        child: AppNavigationDock(
+                          native: system.isIOS,
+                          strip: strip,
                           destinations: [
                             for (final item in navigationItems)
                               NavigationDockDestination(

@@ -9,6 +9,8 @@ import UIKit
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "CorePlugin") {
       core = CorePlugin(messenger: registrar.messenger())
+      registrar.register(
+        NativeTabBarFactory(messenger: registrar.messenger()), withId: NativeTabBarFactory.viewType)
     }
   }
 }

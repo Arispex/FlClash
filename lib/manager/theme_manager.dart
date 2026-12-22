@@ -6,6 +6,7 @@ import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/ui.dart';
+import 'package:fl_clash/widgets/app_navigation_dock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
@@ -93,9 +94,17 @@ class ThemeManager extends ConsumerWidget {
         // on each of its frames, relays this one out; the boundaries keep
         // that from repainting the app from the root.
         child: LayoutBuilder(
-          builder: (_, constraints) {
+          builder: (context, constraints) {
             final size = constraints.biggest;
-            ref.read(themeActionProvider.notifier).updateViewSize(size);
+            ref
+                .read(themeActionProvider.notifier)
+                .updateViewSize(
+                  size,
+                  tabBarOnly: AppNavigationDock.replacesSidebar(
+                    context,
+                    native: system.isIOS,
+                  ),
+                );
             return AppViewScope(
               size: size,
               child: RepaintBoundary(child: _buildSystemUi(child)),

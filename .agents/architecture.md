@@ -511,6 +511,15 @@ With the VPN off, the app runs the Core inside its own process (`ios/Host/CorePl
   set is the peak, not holding it: measured on a phone, 300,000 domains in one file loaded and settled under 9 MiB, and
   500,000 were killed while loading.
 
+### iOS Tab Bar
+
+On iOS the mobile layout shows the system's tab bar: `AppNavigationDock` embeds `ios/Host/NativeTabBar.swift` where the
+other platforms draw `NavigationDock`, with icons rendered from the same glyphs, so a new page needs nothing on the
+native side. It hosts a whole `UITabBarController`, not a bare `UITabBar`, which iPhone Duo leaves at the foot.
+Safe-area padding on one side only means the system stands the bar there, beside the content; otherwise it is at the
+foot. On an open iPhone Duo, held either way, the bar also replaces the sidebar and keeps the mobile destinations
+(`TabBarOnly`), while the pages keep the wide layout.
+
 ### Concord Core
 
 `concord/` is the Rust core: its own git repository (remote `concord-net/concord`), checked out in the FlClash root and not

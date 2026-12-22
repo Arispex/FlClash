@@ -8,6 +8,7 @@ import 'package:fl_clash/providers/mitm.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/ui.dart';
+import 'package:fl_clash/widgets/app_navigation_dock.dart';
 import 'package:fl_clash/widgets/icon.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -275,7 +276,9 @@ class AppSidebarContainer extends ConsumerWidget {
       _handleToPage(ref, navigationItems[index].label);
     }
 
-    final hasSidebar = viewMode != ViewMode.mobile;
+    final hasSidebar =
+        viewMode != ViewMode.mobile &&
+        !AppNavigationDock.replacesSidebar(context, native: system.isIOS);
     final isLtr = Directionality.of(context) == TextDirection.ltr;
     return Container(
       color: backdropOpacity != null ? Colors.transparent : page,

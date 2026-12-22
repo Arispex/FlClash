@@ -34,8 +34,10 @@ class ThemeView extends StatelessWidget {
           const SizedBox(height: infoSectionSpacing),
           const ThemePrimaryColorItem(),
           const SizedBox(height: infoSectionSpacing),
-          const _NavigationBarItem(),
-          const SizedBox(height: infoSectionSpacing),
+          if (!system.isIOS) ...const [
+            _NavigationBarItem(),
+            SizedBox(height: infoSectionSpacing),
+          ],
           const _TabAnimationItem(),
           const SizedBox(height: infoSectionSpacing),
           const _LiquidGlassItem(),
