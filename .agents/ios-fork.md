@@ -1,0 +1,137 @@
+# Maintaining the iOS Fork
+
+This fork adds an iOS client to the upstream FlClash, which has none. Read this before merging upstream, and before
+changing the iOS tab bar. The design itself is in `architecture.md`, under iOS Packet Tunnel and iOS Tab Bar; building
+and signing are in `commands.md`, under `make package-ios`.
+
+The rule that keeps merges cheap: iOS code goes in files of its own, and a shared file gets only the few lines that
+reach it. Do not refactor, reformat or fix upstream code here along the way.
+
+## Where the Fork Differs
+
+Files only the fork has, which upstream cannot conflict with:
+
+- `ios/`: the app, the packet tunnel extension and the Xcode project.
+- `lib/core/ios/`: the Core backend that moves between the app and the extension.
+- `lib/widgets/app_navigation_dock.dart` and `lib/providers/tab_bar.dart`: the tab bar.
+- `tool/build_ios_core.sh`, `tool/package_ios.sh`, and the tests in `test/core/ios/`, `test/providers/tab_bar_test.dart`
+  and `test/widgets/app_navigation_dock_test.dart`.
+
+`concord/` and `plugins/prism_ui` are upstream's submodules, unmodified. Never commit inside them for iOS.
+
+Shared files the fork edits, those upstream changes most often first. After a conflict, or when upstream moved the code
+elsewhere, the right column must still hold:
+
+| File | What must survive |
+|---|---|
+| `lib/providers/actions/setup.dart` | `setListening` starts and stops the tunnel through `iosCore`; `restoreService` asks it for a run in progress; `_follow` adopts the Core that took over; no apply is split between the two Cores |
+| `lib/enum/enum.dart` | `SupportPlatform` has `IOS`, and the current platform resolves to it |
+| `lib/models/config.dart` | the default dashboard is the phone's on `isMobile` |
+| `lib/core/controller.dart` | the backend falls to `iosBackend` before the desktop one; on iOS the preload waits for the apply |
+| `lib/views/config/general.dart` | on-demand and minimize-on-exit are hidden on iOS |
+| `lib/views/config/tailscale.dart`, `lib/views/config/mitm_module_detail.dart` | iOS counts as running TUN, and as `ios` to a module |
+| `lib/providers/actions/core.dart` | `_adoptSession` |
+| `lib/common/path.dart` | the home directory is the App Group's, the databases stay outside it |
+| `lib/common/system.dart`, `lib/common/link.dart` | `isIOS`, `isMobile`, how the app exits; no link stream |
+| `lib/manager/connectivity_manager.dart` | network changes come from `iosTunnel` |
+| `lib/core/api/channels/ffi_channel.dart` | the Core linked into the app opens with `NativeConcordLibrary.linked` |
+| `lib/core/desktop/ipc_auth.dart` | `IpcDialHandshake`, the dialling side |
+| `plugins/native/rust/`, `plugins/setup/setup_hooks/lib/src/target.dart` | what is compiled out for Android is out for iOS too; the iOS targets |
+| `lib/pages/home.dart`, `lib/manager/app_manager.dart`, `lib/manager/theme_manager.dart`, `lib/providers/actions/theme.dart`, `lib/providers/state/navigation.dart`, `lib/views/theme.dart` | the tab bar, below |
+
+List the current set with `git diff --stat --diff-filter=M origin/main HEAD`.
+
+## Merging Upstream
+
+`origin` is upstream, read only for us; the fork is the other remote. `main` mirrors upstream and the iOS work lives on
+its own branch. Merge rather than rebase, since the branch is published. Commit and push only when the user asks.
+
+1. Start from a clean tree, then `git fetch origin` and read `git log --oneline HEAD..origin/main`. If upstream has
+   added an `ios/` of its own, stop and ask the user: the two then need a decision, not a merge.
+2. `git merge --no-commit origin/main`, and resolve by the table above. For a generated file or a lock file take
+   upstream's side: the fork's `plugins/native/rust/Cargo.lock` holds an older `libc` for no recorded reason. Then
+   `git submodule update --init --recursive`.
+3. Check the pins against the local toolchain: `concord/rust-toolchain.toml`, and Flutter in `project.md`. A checkout
+   may carry a private toolchain in a git-ignored directory; use that one, and install nothing globally unless told to.
+4. If the `concord` pointer moved, compare `ios/Shared/Concord.h` with `bins/ios/src/abi.rs` and `crates/ffi/src` inside
+   it. The header is written by hand, so a changed signature or struct still links, and then corrupts memory.
+5. `flutter pub get`, then the code generation in `commands.md`. Drop a generated file whose only change is a hash of
+   code the merge did not touch.
+6. Look for what upstream added without iOS in mind. None of it conflicts:
+   - `git diff HEAD -- lib | grep -nE '^\+.*(isAndroid|isDesktop|isMacOS|Platform\.|coreLib)'` before the merge is
+     committed. Each new branch needs an answer for iOS, often `isMobile`.
+   - a new plugin or a new method channel with no iOS side throws `MissingPluginException` when it is called.
+   - a setting that needs a desktop or Android service should be hidden on iOS.
+7. Run `flutter analyze --no-fatal-infos`, the format check, and the full `dart run tool/test.dart`. No host test runs
+   as iOS, since `system.isIOS` is false there, so a green suite does not cover the lines in the table.
+8. Rebuild the Core first, then the app: `tool/build_ios_core.sh iphoneos`, `flutter build ios --release`. The app build
+   links whatever library `build/concord/` holds and does not notice an old one.
+9. On a phone, check: import a profile, start and stop, traffic and delay tests through a proxy and direct, a switch
+   between Wi-Fi and cellular, waking from the lock screen, quitting the app with the VPN on and opening it again, and
+   the tab bar. Installing over the app stops a running VPN.
+
+## The Tab Bar
+
+iOS shows the system's own bar, so that the system decides where it stands. `AppNavigationDock` replaces upstream's
+`NavigationDock` at the one place `home.dart` builds it; other platforms still get upstream's.
+
+Measured on iOS 27.2 in the iPhone Duo simulator:
+
+| Posture | Window | Safe area | Where the system puts the bar |
+|---|---|---|---|
+| closed, upright | 466 × 678 | right 84 | right side, icons only |
+| closed, on its side | 678 × 466 | 84 on the camera's side | the camera's side, clear of the camera |
+| open, on its side | 951 × 669 | right 84 | right side, icons only |
+| open, upright | 669 × 951 | top 82, none at the sides | the foot, icons and labels |
+
+Any other iPhone held upright has it at the foot. On its side, and on an iPad, the app keeps upstream's sidebar.
+
+### What Must Hold
+
+- **Host a whole `UITabBarController`, laid out for the window.** Only the controller's bar moves on iPhone Duo; a bare
+  `UITabBar` always stays at the foot. `NativeTabBar.swift` embeds the controller in a narrow platform view that shows
+  only its bar, and sets its frame from the strip's own edges.
+- **Keep `gestureBlockingPolicy: doNotBlockGesture` on the `UiKitView`.** With an eager gesture recognizer and the
+  default policy the bar was drawn but no tap arrived: Flutter cancels the bar's own recognizers. Dialogs still cover
+  the bar, because Flutter hit-tests what is above it first.
+- **Leave the controller's hit testing alone.** The touch lands on views UIKit does not keep under the tab bar, so a
+  filter on `tabBar` descendants drops every tap.
+- **Set the tint on the controller's view.** On the tab bar itself it has no effect.
+- **Placement comes from the safe area, synchronously.** `stripOf` takes padding on one side only as the bar's place;
+  the other iPhones pad both sides alike on their side. `replacesSidebar` adds the open, upright Duo, told from an iPad
+  by the display's shortest side. Widgets call these directly, so nothing flashes on unfolding; `TabBarOnly` carries the
+  answer to the providers one frame later, as the view size does.
+- **On an open Duo the pages keep the wide layout** and only the navigation is the phone's. So `isMobileView` stays
+  false there, and code that asks "is there a tab bar" must also read `tabBarOnlyProvider`, as
+  `currentNavigationItemsState` and `moreToolsSelectorState` do. Otherwise a page is in neither the bar nor Tools.
+- **At most five destinations.** Upstream's mobile set reaches five while capturing. Past five, UIKit is known to fold
+  the rest into a More list, which the bridge does not handle. If upstream adds a sixth, decide what moves to Tools.
+
+A new destination needs nothing on the native side: its label and `Glyph` are sent over, the icon rendered to an image.
+
+### When Upstream Changes Navigation
+
+- `home.dart` or the sidebar reworked: re-apply three things. The dock is built through `AppNavigationDock`; the bottom
+  inset and `_BodyPadding` apply only when the bar is at the foot; the sidebar is off when `replacesSidebar` says so.
+- `NavigationDock.insetOf`, `NavigationDockDestination`, `GlyphPainter` or `Glyph` changed in `prism_ui`: these are all
+  the bar uses from it, in `app_navigation_dock.dart`.
+- The floating navigation bar setting: it has no effect on iOS and is hidden there. Do not bring it back on a merge.
+
+### Checking It
+
+- The tests above pin what crosses the channel, the placement and the destinations. The Swift side has no tests.
+- Look at it in an iPhone Duo simulator in all four postures, then switch tabs, open a dialog and a sheet over the bar,
+  push a page, and change posture with a page pushed. Closed, a pushed page hides the bar; open, it stays.
+- The simulator needs the Core built with `tool/build_ios_core.sh iphonesimulator`. `simctl io screenshot` fails on
+  iPhone Duo; take the picture from the Simulator app or a tool of your own.
+- To see the shell without a profile or the first-run disclaimer, build a throwaway entry point with
+  `flutter build ios --simulator -t`, showing `HomePage` with the overrides `test/widgets/navigation_dock_test.dart` uses.
+  Keep it out of the repository. The disclaimer in the real app is the user's to accept, not an agent's.
+
+## Known Limits
+
+- The extension is killed at 50 MiB. After a Concord update, try a large rule set on a phone; the measured sizes are in
+  `architecture.md`.
+- Links that import a profile and on-demand rules are not wired up on iOS.
+- The iPad layout has never been run.
+- The app and the extension each carry a copy of the Core. That is about half the app's size and has been accepted.

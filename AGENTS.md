@@ -21,6 +21,8 @@ Read these only when the task touches their area:
   profile, or asks for an Android VPN restart.
 - [.agents/surfaces.md](.agents/surfaces.md): fill levels, selection and status colors, and the few borders that
   remain, for any change to how a surface is colored.
+- [.agents/ios-fork.md](.agents/ios-fork.md): the iOS client this fork adds, for merging upstream or changing the iOS
+  tab bar.
 - [.agents/ios-measurements.md](.agents/ios-measurements.md): measured iOS values the iOS-style surfaces and motion
   follow, and the deliberate deviations from them.
 - [.agents/agent-config.md](.agents/agent-config.md): where agent guidance belongs, the repo skills in
