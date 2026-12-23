@@ -510,6 +510,11 @@ With the VPN off, the app runs the Core inside its own process (`ios/Host/CorePl
 - **Memory:** the system kills the extension at 50 MiB, and the status then falls to disconnected. Loading a text rule
   set is the peak, not holding it: measured on a phone, 300,000 domains in one file loaded and settled under 9 MiB, and
   500,000 were killed while loading.
+- **Memory watchdog:** the Core samples the whole process and acts before the system does. At its defaults it sheds
+  caches and MITM work from 32 MiB, and at 38 MiB, or sooner when use climbs fast, closes every connection and logs
+  `[OOM] memory watchdog triggered`. It is no hard cap, and it cannot make the Tailscale library give memory back.
+  `CoreSession` passes `concord_start` no options, which keeps upstream's limit of 44 MiB and margin of 6 MiB;
+  `ConcordIosOptions` changes them.
 - **Options:** MTU, congestion control and routes come with the VPN configuration and are read once, at the start; see
   Settings on iOS in `ios-fork.md`.
 - **MITM:** the library is `ios/Core/`, a wrapper that turns MITM and scripts on over upstream's; `ios-fork.md` has why

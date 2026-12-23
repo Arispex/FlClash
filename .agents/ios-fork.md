@@ -178,8 +178,8 @@ Hidden, because nothing on iOS can carry them out:
 ## MITM and Scripts
 
 Upstream's iOS library has neither: `HostProfile::ios()` sets `mitm: false`, and `bins/ios` leaves out the engine's
-`script` feature. Its reason is not written down; memory is the likely one. The fork turns both on without touching
-`concord/`:
+`script` feature. `concord/.agents/reference-choices.md` has the reason: the 44 MiB the Core works to there has no room
+for them yet. The fork turns both on without touching `concord/`:
 
 - `ios/Core/lib.rs` compiles upstream's own `bins/ios/src` files by path and wraps `Core::new` to set `host.mitm`. A
   file, or a method of `Core` that `abi.rs` calls, which upstream adds there fails the build until the wrapper has it.
