@@ -8,7 +8,8 @@ final class CoreSession: @unchecked Sendable {
     private var pending: [Int: CheckedContinuation<[String: Any], Error>] = [:]
 
     func open() throws {
-        guard concord_start(nil) == 0 else { throw CoreError("the core did not start") }
+        var options = ConcordIosOptions(worker_threads: 0, memory_limit: 50 << 20, memory_safety_margin: 5 << 20)
+        guard concord_start(&options) == 0 else { throw CoreError("the core did not start") }
         let context = Unmanaged.passRetained(self).toOpaque()
         let opened = concord_open_callback({ context, data, len in
             guard let context, let data else { return false }

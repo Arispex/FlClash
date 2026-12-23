@@ -214,8 +214,9 @@ upstream's sources, and the pages and settings are upstream's.
   code refuses MagicDNS when it cannot read the system's resolvers; other platforms go on without them. A node that
   started signed in then worked but stayed on Connecting, with no subnet routes or exit node. The build stops when
   the line has changed: read the new code, then fix the replacement or drop it.
-- Its memory in the tunnel has not been measured on a phone, where the system kills the tunnel at 50 MiB. The simulator
-  has no limit and no VPN: there it was checked in a stand-in process, against a local control server.
+- On a phone it held about 12 MiB of the tunnel's 26 MiB at idle, where the system kills the tunnel at 50 MiB. MITM stops
+  before that; see Memory watchdog in `architecture.md`. The simulator has no limit and no VPN: there it was checked in
+  a stand-in process, against a local control server.
 - What upstream leaves out on every platform is in `concord/docs/compatibility.md`, ping into the tailnet for one.
 
 ## The App's Name
