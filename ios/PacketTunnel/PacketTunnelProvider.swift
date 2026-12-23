@@ -4,6 +4,10 @@ import NetworkExtension
 import os
 
 final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
+    /// In the app: an extension may not carry frameworks of its own.
+    private static let tailscaleLibrary = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("Frameworks/ConcordTsnet.framework/ConcordTsnet").path
+
     private let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "tunnel", category: "tunnel")
     private let core = CoreSession()
     private let peak = OSAllocatedUnfairLock(initialState: UInt64(0))
@@ -56,6 +60,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         let resolver = try SystemResolver()
         self.resolver = resolver
         startSampler()
+        setenv("CONCORD_TSNET_LIB", Self.tailscaleLibrary, 1)
         try core.open()
         startPressure()
         try await core.call("core.hello", [

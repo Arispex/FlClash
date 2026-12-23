@@ -514,6 +514,7 @@ With the VPN off, the app runs the Core inside its own process (`ios/Host/CorePl
   Settings on iOS in `ios-fork.md`.
 - **MITM:** the library is `ios/Core/`, a wrapper that turns MITM and scripts on over upstream's; `ios-fork.md` has why
   and how.
+- **Tailscale:** its library is a framework in the app, which the tunnel's Core loads; see Tailscale in `ios-fork.md`.
 
 ### iOS Tab Bar
 

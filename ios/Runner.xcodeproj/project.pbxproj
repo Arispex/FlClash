@@ -16,6 +16,7 @@
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		F1C1A5000000000000000003 /* PacketTunnel.appex in Embed Extensions */ = {isa = PBXBuildFile; fileRef = F1C1A5000000000000000002 /* PacketTunnel.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F1C1A5000000000000000012 /* ConcordTsnet.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = F1C1A5000000000000000011 /* ConcordTsnet.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -35,6 +36,7 @@
 			dstPath = "";
 			dstSubfolderSpec = 10;
 			files = (
+				F1C1A5000000000000000012 /* ConcordTsnet.framework in Embed Frameworks */,
 			);
 			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -70,6 +72,7 @@
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F1C1A5000000000000000002 /* PacketTunnel.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PacketTunnel.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		F1C1A5000000000000000010 /* App.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = App.xcconfig; path = Config/App.xcconfig; sourceTree = "<group>"; };
+		F1C1A5000000000000000011 /* ConcordTsnet.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ConcordTsnet.framework; path = "../build/concord/$(PLATFORM_NAME)/ConcordTsnet.framework"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -118,6 +121,7 @@
 				F1C1A500000000000000000D /* Host */,
 				F1C1A500000000000000000E /* Shared */,
 				F1C1A500000000000000000F /* PacketTunnel */,
+				F1C1A5000000000000000011 /* ConcordTsnet.framework */,
 				97C146EF1CF9000F007C117D /* Products */,
 			);
 			sourceTree = "<group>";

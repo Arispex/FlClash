@@ -27,6 +27,7 @@ Files only the fork has, which upstream cannot conflict with:
 - `lib/common/ios_localizations.dart`: the app's name in its text, and how to install the MITM certificate.
 - `lib/common/ios_certificate.dart`: the MITM certificate's trust and install.
 - `ios/Host/AppIcon.icon` and `assets/images/icon_ios.svg`: the logo.
+- `ios/Core/ConcordTsnet-Info.plist`: the Tailscale framework's; see Tailscale.
 
 `concord/` and `plugins/prism_ui` are upstream's submodules, unmodified. Never commit inside them for iOS.
 
@@ -40,7 +41,6 @@ elsewhere, the right column must still hold:
 | `lib/models/config.dart` | the default dashboard is the phone's on `isMobile` |
 | `lib/core/controller.dart` | the backend falls to `iosBackend` before the desktop one; on iOS the preload waits for the apply |
 | `lib/views/config/general.dart`, `lib/views/usage/usage.dart`, `lib/providers/usage.dart`, `lib/common/recipe.dart` | the settings hidden on iOS; see Settings on iOS |
-| `lib/providers/state/system.dart`, `lib/providers/tailnet.dart` | Tailscale stays off on iOS, even when a restored backup turns it on |
 | `lib/application.dart` | iOS gets `IosTunnelManager` for `VpnManager` |
 | `lib/views/dashboard/widgets/memory_info.dart` | the Core's memory comes from the tunnel |
 | `lib/views/config/tailscale.dart`, `lib/views/config/mitm_module_detail.dart` | iOS counts as running TUN, and as `ios` to a module |
@@ -51,7 +51,7 @@ elsewhere, the right column must still hold:
 | `lib/core/api/channels/ffi_channel.dart` | the Core linked into the app opens with `NativeConcordLibrary.linked` |
 | `lib/core/desktop/ipc_auth.dart` | `IpcDialHandshake`, the dialling side |
 | `plugins/native/rust/`, `plugins/setup/setup_hooks/lib/src/target.dart` | what is compiled out for Android is out for iOS too; the iOS targets |
-| `lib/views/about.dart`, `lib/views/tools.dart` | on iOS the title is the bundle's name, SwiftFlClash, the logo is `icon_ios.svg`, the project and Telegram links are the fork's with upstream's project below, and nothing offers an update; Tools has no Tailscale |
+| `lib/views/about.dart`, `lib/views/tools.dart` | on iOS the title is the bundle's name, SwiftFlClash, the logo is `icon_ios.svg`, the project and Telegram links are the fork's with upstream's project below, and nothing offers an update |
 | `lib/common/mitm_trust.dart`, `lib/views/config/mitm_certificate.dart` | iOS gets `IosMitmTrustStore`, its own tip, and no remove button |
 | `lib/common/app_localizations.dart` | text comes from `localizationsOf`; see The App's Name |
 | `lib/bootstrap.dart` | no update check on iOS: it would announce upstream's releases, which have no iOS build |
@@ -171,7 +171,6 @@ Hidden, because nothing on iOS can carry them out:
 
 | Setting | Why |
 |---|---|
-| Tailscale | the Core loads its library at run time, and there is no iOS build of it: enabled, the node only fails |
 | Always find process, the per-app traffic ranking | the system names no app for a connection. Process and UID rules stay, for profiles shared with other platforms |
 | The redir port | nothing can redirect a connection to it |
 | On-demand, minimize on exit | made for Android and the desktop |
@@ -197,6 +196,25 @@ Upstream's iOS library has neither: `HostProfile::ios()` sets `mitm: false`, and
 - `CONCORD_PRODUCT_NAME` in `tool/build_ios_core.sh` names the certificate. One made before it was set says Concord.
 
 If upstream turns either on for iOS itself, drop the wrapper and build `-p concord-ios` again.
+
+## Tailscale
+
+The Core loads Tailscale from a Go library at run time, and upstream builds none for iOS. The fork builds it from
+upstream's sources, and the pages and settings are upstream's.
+
+- Go has no `c-shared` mode for iOS, so `tool/build_ios_core.sh` builds `concord/crates/tsnet/go` as a C archive and
+  clang links that into `build/concord/<platform>/ConcordTsnet.framework`. It repeats the Go version, tags and flags of
+  upstream's `build.sh` there: compare the two when that file changes.
+- Runner embeds and signs the framework, since an extension may not carry one. The tunnel points `CONCORD_TSNET_LIB` at
+  it before it opens the Core. It is loaded only once Tailscale is on, and only in the tunnel: a node runs while the
+  engine does. Without the framework the VPN still works and the Tailscale page shows the load error.
+- One line of the vendored `net/dns/manager.go` is replaced as it compiles, through Go's `-overlay`. On `GOOS=ios` that
+  code refuses MagicDNS when it cannot read the system's resolvers; other platforms go on without them. A node that
+  started signed in then worked but stayed on Connecting, with no subnet routes or exit node. The build stops when
+  the line has changed: read the new code, then fix the replacement or drop it.
+- Its memory in the tunnel has not been measured on a phone, where the system kills the tunnel at 50 MiB. The simulator
+  has no limit and no VPN: there it was checked in a stand-in process, against a local control server.
+- What upstream leaves out on every platform is in `concord/docs/compatibility.md`, ping into the tailnet for one.
 
 ## The App's Name
 

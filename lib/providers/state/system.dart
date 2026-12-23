@@ -70,9 +70,7 @@ ConfigInputs configInputs(Ref ref) {
     appendSystemDns: network.appendSystemDns,
     bypassPrivateRoute: network.bypassPrivateRoute,
     authentication: network.authentication,
-    tailscale: system.isIOS
-        ? defaultTailscale
-        : ref.watch(tailscaleSettingProvider),
+    tailscale: ref.watch(tailscaleSettingProvider),
   );
 }
 
