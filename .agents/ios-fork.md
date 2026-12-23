@@ -14,11 +14,14 @@ Files only the fork has, which upstream cannot conflict with:
 - `ios/`: the app, the packet tunnel extension, the Xcode project, and in `ios/Core/` the library both link; see MITM and
   Scripts.
 - `lib/core/ios/`: the Core backend that moves between the app and the extension.
+- `lib/providers/ios_tunnel.dart` and `lib/manager/ios_tunnel_manager.dart`: what the tunnel starts with, and the
+  restart offered when that changes; see Settings on iOS.
 - `lib/widgets/app_navigation_dock.dart` and `lib/providers/tab_bar.dart`: the tab bar.
 - `.github/README.md` and its English copy `.github/README_en.md`, which present the fork as SwiftFlClash. GitHub shows
   the first one instead of the root one. Leave the root READMEs to upstream.
 - `.github/workflows/ios.yaml` and `.github/ios_signing.md`: the unsigned IPA for others to sign.
 - `tool/build_ios_core.sh`, `tool/ios_core_manifest.py`, `tool/package_ios.sh`, and the tests in `test/core/ios/`,
+  `test/manager/ios_tunnel_manager_test.dart`,
   `test/providers/tab_bar_test.dart`, `test/widgets/app_navigation_dock_test.dart`, `test/views/about_ios_test.dart` and
   `test/l10n/ios_localizations_test.dart`.
 - `lib/common/ios_localizations.dart`: the app's name in its text, and how to install the MITM certificate.
@@ -32,11 +35,14 @@ elsewhere, the right column must still hold:
 
 | File | What must survive |
 |---|---|
-| `lib/providers/actions/setup.dart` | `setListening` starts and stops the tunnel through `iosCore`; `restoreService` asks it for a run in progress; `_follow` adopts the Core that took over; no apply is split between the two Cores |
+| `lib/providers/actions/setup.dart` | `setListening` starts and stops the tunnel through `iosCore`, with `iosTunnelOptionsProvider`; `restoreService` asks it for a run in progress; `_follow` adopts the Core that took over; no apply is split between the two Cores |
 | `lib/enum/enum.dart` | `SupportPlatform` has `IOS`, and the current platform resolves to it |
 | `lib/models/config.dart` | the default dashboard is the phone's on `isMobile` |
 | `lib/core/controller.dart` | the backend falls to `iosBackend` before the desktop one; on iOS the preload waits for the apply |
-| `lib/views/config/general.dart` | on-demand and minimize-on-exit are hidden on iOS |
+| `lib/views/config/general.dart`, `lib/views/usage/usage.dart`, `lib/providers/usage.dart`, `lib/common/recipe.dart` | the settings hidden on iOS; see Settings on iOS |
+| `lib/providers/state/system.dart`, `lib/providers/tailnet.dart` | Tailscale stays off on iOS, even when a restored backup turns it on |
+| `lib/application.dart` | iOS gets `IosTunnelManager` for `VpnManager` |
+| `lib/views/dashboard/widgets/memory_info.dart` | the Core's memory comes from the tunnel |
 | `lib/views/config/tailscale.dart`, `lib/views/config/mitm_module_detail.dart` | iOS counts as running TUN, and as `ios` to a module |
 | `lib/providers/actions/core.dart` | `_adoptSession` |
 | `lib/common/path.dart` | the home directory is the App Group's, the databases stay outside it |
@@ -45,7 +51,7 @@ elsewhere, the right column must still hold:
 | `lib/core/api/channels/ffi_channel.dart` | the Core linked into the app opens with `NativeConcordLibrary.linked` |
 | `lib/core/desktop/ipc_auth.dart` | `IpcDialHandshake`, the dialling side |
 | `plugins/native/rust/`, `plugins/setup/setup_hooks/lib/src/target.dart` | what is compiled out for Android is out for iOS too; the iOS targets |
-| `lib/views/about.dart`, `lib/views/tools.dart` | on iOS the title is the bundle's name, SwiftFlClash, the logo is `icon_ios.svg`, the project and Telegram links are the fork's with upstream's project below, and nothing offers an update |
+| `lib/views/about.dart`, `lib/views/tools.dart` | on iOS the title is the bundle's name, SwiftFlClash, the logo is `icon_ios.svg`, the project and Telegram links are the fork's with upstream's project below, and nothing offers an update; Tools has no Tailscale |
 | `lib/common/mitm_trust.dart`, `lib/views/config/mitm_certificate.dart` | iOS gets `IosMitmTrustStore`, its own tip, and no remove button |
 | `lib/common/app_localizations.dart` | text comes from `localizationsOf`; see The App's Name |
 | `lib/bootstrap.dart` | no update check on iOS: it would announce upstream's releases, which have no iOS build |
@@ -149,6 +155,26 @@ A new destination needs nothing on the native side: its label and `Glyph` are se
 - To see the shell without a profile or the first-run disclaimer, build a throwaway entry point with
   `flutter build ios --simulator -t`, showing `HomePage` with the overrides `test/widgets/navigation_dock_test.dart` uses.
   Keep it out of the repository. The disclaimer in the real app is the user's to accept, not an agent's.
+
+## Settings on iOS
+
+The tunnel reads its options once, as it starts: MTU, congestion control and routes. `encodeTunnelOptions` makes them
+from Android's `vpnOptionsProvider`, so MITM modules' routes and the private-route bypass are already in. The app saves
+them in the VPN configuration, where a start from the system's Settings finds them too, and the running tunnel hands
+back what it started with. An MTU left at upstream's 9000 becomes 4064, above which an extension's TUN is known to slow
+down; any other value is used as set.
+
+The tunnel stays the default route of each family it takes any of, and names what it leaves out as excluded routes.
+`0.0.0.0/8`, `fe80::/10` and `ff00::/8` are never named: the system keeps them off a VPN by itself.
+
+Hidden, because nothing on iOS can carry them out:
+
+| Setting | Why |
+|---|---|
+| Tailscale | the Core loads its library at run time, and there is no iOS build of it: enabled, the node only fails |
+| Always find process, the per-app traffic ranking | the system names no app for a connection. Process and UID rules stay, for profiles shared with other platforms |
+| The redir port | nothing can redirect a connection to it |
+| On-demand, minimize on exit | made for Android and the desktop |
 
 ## MITM and Scripts
 

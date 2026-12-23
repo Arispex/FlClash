@@ -90,6 +90,7 @@ void main() {
   late MockCoreApi api;
   late List<String> calls;
   late bool running;
+  Object? options;
   PlatformException? startError;
 
   setUpAll(() {
@@ -122,6 +123,7 @@ void main() {
     tunnelCore = await _TunnelCore.listen(directory);
     calls = [];
     running = false;
+    options = null;
     startError = null;
     messenger.setMockMethodCallHandler(channel, (call) async {
       calls.add(call.method);
@@ -130,6 +132,7 @@ void main() {
           return running ? 'connected' : 'disconnected';
         case 'start':
           if (startError case final error?) throw error;
+          options = call.arguments;
           running = true;
         case 'stop':
           running = false;
@@ -141,7 +144,10 @@ void main() {
             'token': _token,
             'digest': 'abc',
             'startedAt': 1000,
+            'options': options,
           };
+        case 'memory':
+          return {'footprint': 4096, 'peak': 8192};
       }
       return null;
     });
@@ -203,7 +209,7 @@ void main() {
       await core.runningSince(),
       DateTime.fromMillisecondsSinceEpoch(1000),
     );
-    expect(await core.startTunnel(), isNull);
+    expect(await core.startTunnel('{}'), isNull);
   });
 
   test(
@@ -213,7 +219,7 @@ void main() {
       final first = frames.generation;
       calls.clear();
 
-      final move = await core.startTunnel();
+      final move = await core.startTunnel('{}');
 
       expect(move, (digest: 'abc', sameCore: false));
       expect(calls, [
@@ -230,7 +236,7 @@ void main() {
 
   test('moves back to the home as the tunnel stops', () async {
     await core.start();
-    await core.startTunnel();
+    await core.startTunnel('{}');
     calls.clear();
 
     expect(await core.stopTunnel(), (digest: null, sameCore: false));
@@ -238,6 +244,20 @@ void main() {
     expect(calls, containsAllInOrder(['stop', 'startCore', 'init /home']));
     expect(app.connected, isTrue);
     expect(await core.stopTunnel(), isNull);
+  });
+
+  test('knows the options and the memory of the tunnel it is on', () async {
+    await core.start();
+    expect(core.tunnelOptions.value, isNull);
+    expect(await core.tunnelMemory(), isNull);
+
+    await core.startTunnel('{"mtu":1400}');
+    expect(core.tunnelOptions.value, '{"mtu":1400}');
+    expect(await core.tunnelMemory(), 4096);
+
+    await core.stopTunnel();
+    expect(core.tunnelOptions.value, isNull);
+    expect(await core.tunnelMemory(), isNull);
   });
 
   test('a refused start leaves the app Core and gives its reason', () async {
@@ -248,7 +268,7 @@ void main() {
     );
 
     await expectLater(
-      core.startTunnel(),
+      core.startTunnel('{}'),
       throwsA(
         isA<Exception>().having((e) => '$e', 'text', 'permission denied'),
       ),
@@ -265,7 +285,7 @@ void main() {
     await report('connected');
     expect(await started, isA<TunnelStarted>());
 
-    await core.startTunnel();
+    await core.startTunnel('{}');
     final stopped = core.changes.first;
     running = false;
     await report('disconnected', 'jetsam');
@@ -277,7 +297,7 @@ void main() {
     final changes = <TunnelChange>[];
     core.changes.listen(changes.add);
 
-    await core.startTunnel();
+    await core.startTunnel('{}');
     await report('connected');
     await core.stopTunnel();
     await report('disconnected');
@@ -288,7 +308,7 @@ void main() {
 
   test('joins the same Core again when iOS ends the socket', () async {
     await core.start();
-    await core.startTunnel();
+    await core.startTunnel('{}');
     final first = frames.generation;
     final change = core.changes.first;
 

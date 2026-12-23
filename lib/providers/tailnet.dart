@@ -22,7 +22,9 @@ part 'generated/tailnet.g.dart';
 
 @riverpod
 bool tailnetEnabled(Ref ref) {
-  return ref.watch(tailscaleSettingProvider.select((state) => state.enable));
+  // The iOS Core has no Tailscale library to load.
+  return !system.isIOS &&
+      ref.watch(tailscaleSettingProvider.select((state) => state.enable));
 }
 
 /// The outbounds the Core adds for the joined networks.

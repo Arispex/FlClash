@@ -136,7 +136,11 @@ class SetupAction extends _$SetupAction
     if (!on) {
       await ref.read(usageActionProvider.notifier).collectLast();
     }
-    final move = on ? await core.startTunnel() : await core.stopTunnel();
+    final move = on
+        ? await core.startTunnel(
+            await ref.read(iosTunnelOptionsProvider.future),
+          )
+        : await core.stopTunnel();
     if (move != null) {
       await _follow(move);
     }

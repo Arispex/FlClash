@@ -135,6 +135,10 @@ mixin _IosName on AppLocalizations {
   String get tailnetSuspendedDesc => _named(super.tailnetSuspendedDesc);
 
   @override
+  String get writeToSystemDesc =>
+      super.writeToSystemDesc.replaceAll('Android', 'iOS');
+
+  @override
   String mitmClientSourceRisk(Object addresses) =>
       _named(super.mitmClientSourceRisk(addresses));
 

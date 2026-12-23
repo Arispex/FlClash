@@ -1,0 +1,114 @@
+import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/manager/ios_tunnel_manager.dart';
+import 'package:fl_clash/providers/action.dart';
+import 'package:fl_clash/providers/ios_tunnel.dart';
+import 'package:fl_clash/state.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:prism_ui/banner.dart';
+
+import '../helpers/test_app.dart';
+
+class _RecordingSetupAction extends SetupAction {
+  final runs = <bool>[];
+
+  @override
+  Future<bool> setRunning(bool running, {bool initialize = false}) async {
+    runs.add(running);
+    return true;
+  }
+}
+
+void main() {
+  late ProviderContainer container;
+  late _RecordingSetupAction action;
+  late String? running;
+  late String wanted;
+
+  setUp(() {
+    running = null;
+    wanted = 'a';
+    action = _RecordingSetupAction();
+    container = ProviderContainer(
+      overrides: [
+        setupActionProvider.overrideWith(() => action),
+        iosTunnelRunningOptionsProvider.overrideWith((_) => running),
+        iosTunnelOptionsProvider.overrideWith((_) async => wanted),
+      ],
+    );
+    globalState.container = container;
+  });
+
+  tearDown(() => container.dispose());
+
+  Future<void> pumpManager(WidgetTester tester) async {
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: HostApp(
+          navigatorKey: globalState.navigatorKey,
+          builder: (_, child) => BannerHost(
+            stacked: false,
+            topInset: 0,
+            child: IosTunnelManager(child: child!),
+          ),
+          home: const SizedBox(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> showTip(WidgetTester tester) async {
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+  }
+
+  Finder tip() => find.text(currentAppLocalizations.vpnConfigChangeDetected);
+
+  testWidgets('a changed option offers a restart that runs once', (
+    tester,
+  ) async {
+    await pumpManager(tester);
+    wanted = 'b';
+    container.invalidate(iosTunnelOptionsProvider);
+    await tester.pumpAndSettle();
+    expect(tip(), findsNothing);
+
+    running = 'b';
+    container.invalidate(iosTunnelRunningOptionsProvider);
+    await tester.pumpAndSettle();
+    expect(tip(), findsNothing);
+
+    wanted = 'c';
+    container.invalidate(iosTunnelOptionsProvider);
+    await showTip(tester);
+    expect(tip(), findsOneWidget);
+
+    await tester.tap(tip());
+    await tester.pumpAndSettle();
+    expect(action.runs, [false, true]);
+  });
+
+  testWidgets('an option put back leaves the tip nothing to do', (
+    tester,
+  ) async {
+    running = 'a';
+    container.invalidate(iosTunnelRunningOptionsProvider);
+    await pumpManager(tester);
+    wanted = 'b';
+    container.invalidate(iosTunnelOptionsProvider);
+    await showTip(tester);
+    expect(tip(), findsOneWidget);
+
+    wanted = 'a';
+    container.invalidate(iosTunnelOptionsProvider);
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(tip());
+    await tester.pumpAndSettle();
+    expect(action.runs, isEmpty);
+  });
+}

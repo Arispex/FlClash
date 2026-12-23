@@ -44,6 +44,15 @@ enum Shared {
     }
 }
 
+/// What `encodeTunnelOptions` in lib/core/ios/tunnel_options.dart wrote for the packet tunnel.
+struct TunnelOptions: Decodable {
+    static let key = "options"
+    let mtu: Int
+    let congestionController: String
+    let includedRoutes: [String]
+    let excludedRoutes: [String]
+}
+
 struct CoreError: LocalizedError, CustomNSError {
     let errorDescription: String?
     init(_ message: String) { errorDescription = message }

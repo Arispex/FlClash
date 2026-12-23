@@ -11,6 +11,7 @@ typedef TunnelSession = ({
   String token,
   String? digest,
   DateTime startedAt,
+  String? options,
 });
 
 typedef TunnelStatus = ({bool running, String? error});
@@ -59,9 +60,9 @@ class IosTunnel {
     _ => null,
   };
 
-  Future<T> _call<T>(String method) async {
+  Future<T> _call<T>(String method, [Object? arguments]) async {
     try {
-      return await _channel.invokeMethod<T>(method) as T;
+      return await _channel.invokeMethod<T>(method, arguments) as T;
     } on PlatformException catch (error) {
       throw MessageException(error.message ?? error.code);
     }
@@ -83,7 +84,8 @@ class IosTunnel {
   Future<bool> isRunning() async =>
       _running(await _call<String>('status')) ?? false;
 
-  Future<void> start() => _call('start');
+  /// [options] are what `encodeTunnelOptions` gives.
+  Future<void> start(String options) => _call('start', options);
 
   Future<void> stop() => _call('stop');
 
@@ -99,8 +101,13 @@ class IosTunnel {
       token: token,
       digest: reply['digest'] as String?,
       startedAt: DateTime.fromMillisecondsSinceEpoch(reply['startedAt'] as int),
+      options: reply['options'] as String?,
     );
   }
+
+  /// The memory the system counts against the tunnel's limit.
+  Future<int> memory() async =>
+      (await _call<Map<Object?, Object?>>('memory'))['footprint'] as int;
 }
 
 final iosTunnel = Platform.isIOS ? IosTunnel() : null;

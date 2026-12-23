@@ -4,7 +4,6 @@ import NetworkExtension
 import os
 
 final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
-    private static let mtu = 1500
     private let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "tunnel", category: "tunnel")
     private let core = CoreSession()
     private let peak = OSAllocatedUnfairLock(initialState: UInt64(0))
@@ -14,6 +13,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     private var lastUplink: Uplink?
     private var resolver: SystemResolver?
     private var session: [String: Any] = [:]
+    private var encodedOptions: String?
 
     override func startTunnel(options: [String: NSObject]? = nil) async throws {
         do {
@@ -66,13 +66,25 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         try await core.call("network.update", ["dnsServers": [resolver.address]])
         let applied = try await core.call("config.apply", ["source": ["replay": [:] as [String: Any]]], timeout: 45)
         try await core.call("engine.start")
-        try await setTunnelNetworkSettings(networkSettings())
-        try await startTun()
+        let options = try readOptions()
+        try await setTunnelNetworkSettings(networkSettings(options))
+        try await startTun(options)
         try listen(digest: applied["digest"] as? String)
         startMonitor()
     }
 
-    private func startTun() async throws {
+    private func readOptions() throws -> TunnelOptions {
+        let settings = protocolConfiguration as? NETunnelProviderProtocol
+        encodedOptions = settings?.providerConfiguration?[TunnelOptions.key] as? String
+        guard let encodedOptions else {
+            // Saved by a version that kept none.
+            return TunnelOptions(
+                mtu: 1500, congestionController: "cubic", includedRoutes: ["0.0.0.0/0", "::/0"], excludedRoutes: [])
+        }
+        return try JSONDecoder().decode(TunnelOptions.self, from: Data(encodedOptions.utf8))
+    }
+
+    private func startTun(_ options: TunnelOptions) async throws {
         let fd = flc_utun_fd()
         guard fd >= 0 else { throw CoreError("no utun descriptor in this process") }
         // The Core closes the descriptor it adopts, and the system closes its own.
@@ -82,7 +94,8 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         guard handle != 0 else { throw CoreError("the Core did not adopt the descriptor") }
         try await core.call("tun.start", [
             "source": ["kind": "inherited", "handle": handle],
-            "mtu": Self.mtu,
+            "mtu": options.mtu,
+            "congestionController": options.congestionController,
             "address": ["198.18.0.1/30", "fdfe:dcba:9876::1/126"],
             "dns": ["0.0.0.0"],
         ])
@@ -99,6 +112,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         guard code == 0 else { throw CoreError("the Core does not listen: \(code)") }
         session = ["path": path, "token": token, "startedAt": Int(Date().timeIntervalSince1970 * 1000)]
         session["digest"] = digest
+        session["options"] = encodedOptions
     }
 
     private func shutDown() async {
@@ -116,19 +130,44 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         sampler?.cancel()
     }
 
-    private func networkSettings() -> NEPacketTunnelNetworkSettings {
+    private func networkSettings(_ options: TunnelOptions) -> NEPacketTunnelNetworkSettings {
         let settings = NEPacketTunnelNetworkSettings(tunnelRemoteAddress: "127.0.0.1")
-        settings.mtu = NSNumber(value: Self.mtu)
+        settings.mtu = NSNumber(value: options.mtu)
         let v4 = NEIPv4Settings(addresses: ["198.18.0.1"], subnetMasks: ["255.255.255.252"])
-        v4.includedRoutes = [.default()]
+        // The tunnel's own subnet stays in it, whatever the options leave out: its resolver is there.
+        v4.includedRoutes = Self.v4Routes(options.includedRoutes + ["198.18.0.0/30"])
+        v4.excludedRoutes = Self.v4Routes(options.excludedRoutes)
         settings.ipv4Settings = v4
         let v6 = NEIPv6Settings(addresses: ["fdfe:dcba:9876::1"], networkPrefixLengths: [126])
-        v6.includedRoutes = [.default()]
+        v6.includedRoutes = Self.v6Routes(options.includedRoutes + ["fdfe:dcba:9876::/126"])
+        v6.excludedRoutes = Self.v6Routes(options.excludedRoutes)
         settings.ipv6Settings = v6
         let dns = NEDNSSettings(servers: ["198.18.0.2"])
         dns.matchDomains = [""]
         settings.dnsSettings = dns
         return settings
+    }
+
+    private static func v4Routes(_ cidrs: [String]) -> [NEIPv4Route] {
+        split(cidrs, ipv6: false).map { address, prefix in
+            let mask = prefix == 0 ? 0 : UInt32.max << (32 - UInt32(prefix))
+            let octets = [24, 16, 8, 0].map { String(mask >> $0 & 0xFF) }
+            return NEIPv4Route(destinationAddress: address, subnetMask: octets.joined(separator: "."))
+        }
+    }
+
+    private static func v6Routes(_ cidrs: [String]) -> [NEIPv6Route] {
+        split(cidrs, ipv6: true).map {
+            NEIPv6Route(destinationAddress: $0, networkPrefixLength: NSNumber(value: $1))
+        }
+    }
+
+    private static func split(_ cidrs: [String], ipv6: Bool) -> [(String, Int)] {
+        cidrs.compactMap { cidr in
+            let parts = cidr.split(separator: "/")
+            guard parts.count == 2, let prefix = Int(parts[1]), parts[0].contains(":") == ipv6 else { return nil }
+            return (String(parts[0]), prefix)
+        }
     }
 
     private func startPressure() {

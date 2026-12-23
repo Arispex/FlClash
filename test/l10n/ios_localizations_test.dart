@@ -66,6 +66,9 @@ void main() {
       expect(ios.localeName, upstream.localeName);
       expect(ios.settings, upstream.settings);
       expect(ios.shareQrcodeTip, upstream.shareQrcodeTip);
+      expect(upstream.writeToSystemDesc, contains('Android'));
+      expect(ios.writeToSystemDesc, contains('iOS'));
+      expect(ios.writeToSystemDesc, isNot(contains('Android')));
       for (final MapEntry(:key, value: text) in _renamed.entries) {
         expect(text(upstream), isNot(contains('SwiftFlClash')), reason: key);
         expect(

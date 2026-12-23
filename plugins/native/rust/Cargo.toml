@@ -52,6 +52,10 @@ objc2-service-management = { version = "0.3", default-features = false, features
   "objc2-foundation",
 ] }
 
+[target.'cfg(target_os = "ios")'.dependencies]
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFArray", "CFString"] }
+objc2-core-text = { version = "0.3", default-features = false, features = ["std", "CTFontManager"] }
+
 [target.'cfg(target_os = "linux")'.dependencies]
 ksni = { version = "0.3", default-features = false, features = ["tokio"] }
 futures-util = { version = "0.3", default-features = false }

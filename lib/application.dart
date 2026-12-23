@@ -28,6 +28,8 @@ Widget buildManagerStack({
 }) {
   final platformApp = isDesktop
       ? WindowHeaderContainer(child: child)
+      : system.isIOS
+      ? IosTunnelManager(child: child)
       : VpnManager(child: child);
   final state = AppStateManager(
     child: CoreManager(

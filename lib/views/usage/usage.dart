@@ -19,8 +19,9 @@ import 'usage_all.dart';
 import 'usage_detail.dart';
 import 'usage_summary.dart';
 
-const _dimensions = [
-  UsageDimension.app,
+// iOS does not tell which app a connection is from.
+final _dimensions = [
+  if (!system.isIOS) UsageDimension.app,
   UsageDimension.domain,
   UsageDimension.node,
 ];

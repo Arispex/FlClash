@@ -35,7 +35,7 @@ final class CorePlugin {
             guard let certificate = arguments as? FlutterStandardTypedData else { throw CoreError("no certificate") }
             try await installer.open(certificate.data)
         case "status": return Self.name(try await loaded()?.connection.status ?? .invalid)
-        case "start": try await start()
+        case "start": try await start(options: arguments as? String)
         case "stop": try await stop()
         case Shared.messageSession, Shared.messageMemory: return try await ask(method)
         default: return FlutterMethodNotImplemented
@@ -105,13 +105,14 @@ final class CorePlugin {
         return manager
     }
 
-    private func start() async throws {
+    private func start(options: String?) async throws {
         manager = nil
         let manager = try await loaded() ?? NETunnelProviderManager()
         if manager.connection.status == .connected { return }
         let settings = NETunnelProviderProtocol()
         settings.providerBundleIdentifier = Bundle.main.bundleIdentifier! + ".tunnel"
         settings.serverAddress = "SwiftFlClash"
+        settings.providerConfiguration = options.map { [TunnelOptions.key: $0] }
         manager.protocolConfiguration = settings
         manager.localizedDescription = "SwiftFlClash"
         manager.isEnabled = true

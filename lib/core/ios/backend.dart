@@ -9,6 +9,7 @@ import 'package:fl_clash/core/backend.dart';
 import 'package:fl_clash/core/desktop/model.dart';
 import 'package:fl_clash/core/error_message.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
 
 import 'dial_channel.dart';
@@ -58,6 +59,7 @@ class IosCore extends CoreBackend {
   final _crashes = StreamController<String>.broadcast();
   final _changes = StreamController<TunnelChange>.broadcast();
   final _subscriptions = <StreamSubscription<Object?>>[];
+  final _tunnelOptions = ValueNotifier<String?>(null);
   Future<CoreLifecycleResult>? _closing;
   Future<void> _last = Future.value();
   bool _idled = false;
@@ -97,6 +99,13 @@ class IosCore extends CoreBackend {
   Stream<String> get crashes => _crashes.stream;
 
   Stream<TunnelChange> get changes => _changes.stream;
+
+  /// What the tunnel the app is on started with.
+  ValueListenable<String?> get tunnelOptions => _tunnelOptions;
+
+  /// Null while the Core runs in the app.
+  Future<int?> tunnelMemory() async =>
+      _frames.onTunnel ? _tunnel.memory() : null;
 
   @override
   int get lifecycleRevision => _revision;
@@ -153,11 +162,11 @@ class IosCore extends CoreBackend {
       _frames.onTunnel ? (await _tunnel.session()).startedAt : null;
 
   /// Null when the app already talks to the tunnel's Core.
-  Future<CoreMove?> startTunnel() => _run(() async {
+  Future<CoreMove?> startTunnel(String options) => _run(() async {
     if (_frames.onTunnel) {
       return null;
     }
-    await _tunnel.start();
+    await _tunnel.start(options);
     try {
       return await _joinTunnel();
     } catch (_) {
@@ -193,6 +202,7 @@ class IosCore extends CoreBackend {
       await _idleApp();
     }
     _frames.connectTunnel(core);
+    _tunnelOptions.value = session.options;
     return (digest: session.digest, sameCore: false);
   }
 
@@ -228,6 +238,7 @@ class IosCore extends CoreBackend {
   Future<void> _joinApp() async {
     await _tunnel.startCore();
     _frames.connectApp();
+    _tunnelOptions.value = null;
     if (_idled) {
       await api.init(home: await _homePath());
       _idled = false;
@@ -306,6 +317,7 @@ class IosCore extends CoreBackend {
     await _tunnel.close();
     await _crashes.close();
     await _changes.close();
+    _tunnelOptions.dispose();
     return CoreLifecycleResult(
       revision: revision,
       outcome: CoreLifecycleOutcome.applied,

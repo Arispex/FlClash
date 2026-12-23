@@ -510,6 +510,8 @@ With the VPN off, the app runs the Core inside its own process (`ios/Host/CorePl
 - **Memory:** the system kills the extension at 50 MiB, and the status then falls to disconnected. Loading a text rule
   set is the peak, not holding it: measured on a phone, 300,000 domains in one file loaded and settled under 9 MiB, and
   500,000 were killed while loading.
+- **Options:** MTU, congestion control and routes come with the VPN configuration and are read once, at the start; see
+  Settings on iOS in `ios-fork.md`.
 - **MITM:** the library is `ios/Core/`, a wrapper that turns MITM and scripts on over upstream's; `ios-fork.md` has why
   and how.
 

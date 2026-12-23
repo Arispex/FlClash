@@ -3,6 +3,7 @@ export 'app_manager.dart';
 export 'connectivity_manager.dart';
 export 'core_manager.dart';
 export 'held_escape_guard.dart';
+export 'ios_tunnel_manager.dart';
 export 'locale_manager.dart';
 export 'proxy_manager.dart';
 export 'theme_manager.dart';

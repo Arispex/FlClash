@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/common/search.dart';
+import 'package:fl_clash/common/system.dart';
 import 'package:fl_clash/database/usage.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/usage_period.dart';
@@ -148,9 +149,10 @@ Stream<UsageDetail> usageDetail(
       usageDatabase.days(from, to),
       [
         for (final other in usageDetailDimensions(dimension))
-          usageDatabase
-              .ranking(other, from, to, within: item, limit: _topCount)
-              .then((rows) => (other, rows)),
+          if (!system.isIOS || other != UsageDimension.app)
+            usageDatabase
+                .ranking(other, from, to, within: item, limit: _topCount)
+                .then((rows) => (other, rows)),
       ].wait,
     ).wait;
     final sum = usageSumOf([

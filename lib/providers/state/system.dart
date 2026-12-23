@@ -70,7 +70,9 @@ ConfigInputs configInputs(Ref ref) {
     appendSystemDns: network.appendSystemDns,
     bypassPrivateRoute: network.bypassPrivateRoute,
     authentication: network.authentication,
-    tailscale: ref.watch(tailscaleSettingProvider),
+    tailscale: system.isIOS
+        ? defaultTailscale
+        : ref.watch(tailscaleSettingProvider),
   );
 }
 
@@ -81,7 +83,7 @@ ConfigInputs setupPatch(Ref ref) {
       (inputs) => inputs.copyWith(
         patchConfig: inputs.patchConfig.setupOnly,
         authentication: defaultAuthenticationProps,
-        // Android's VPN service takes it on its next start instead.
+        // Android's VPN service and the iOS tunnel take it on their next start.
         bypassPrivateRoute: system.isDesktop && inputs.bypassPrivateRoute,
       ),
     ),

@@ -72,10 +72,19 @@ Future<MemorySnapshot> _readSnapshot(
   bool coreInProcess,
 ) async {
   final rss = ProcessInfo.currentRss;
+  final ios = ref.read(coreHandlerProvider).iosCore;
   final coreConnected = ref.read(coreStatusProvider) == CoreStatus.connected;
   final core = coreConnected && (view == StatsView.detail || !coreInProcess)
       ? await ref.read(coreHandlerProvider).api.getMemoryStats(view: view)
       : null;
+  if (ios != null) {
+    // Off the tunnel the Core's memory is part of the app's.
+    return MemorySnapshot(
+      app: rss,
+      coreTotal: await ios.tunnelMemory(),
+      core: core,
+    );
+  }
   return MemorySnapshot.resolve(
     rss: rss,
     core: core,

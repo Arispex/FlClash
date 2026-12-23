@@ -155,9 +155,12 @@ Future<Recipe> sourceRecipeOf({
 
 typedef TransparentPorts = ({bool redir, bool tproxy});
 
-/// redir needs the original-destination lookup, tproxy IP_TRANSPARENT.
-TransparentPorts transparentPortsOf(String os) =>
-    (redir: os != 'windows', tproxy: os == 'linux' || os == 'android');
+/// redir needs the original-destination lookup, tproxy IP_TRANSPARENT. Nothing
+/// on iOS can redirect a connection to either.
+TransparentPorts transparentPortsOf(String os) => (
+  redir: os != 'windows' && os != 'ios',
+  tproxy: os == 'linux' || os == 'android',
+);
 
 final transparentPorts = transparentPortsOf(Platform.operatingSystem);
 
