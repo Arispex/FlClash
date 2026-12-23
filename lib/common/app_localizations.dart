@@ -1,4 +1,6 @@
 import 'package:fl_clash/common/constant.dart';
+import 'package:fl_clash/common/ios_localizations.dart';
+import 'package:fl_clash/common/system.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -8,7 +10,7 @@ import 'package:prism_ui/l10n.dart';
 var _currentLocale = const Locale('en');
 
 AppLocalizations get currentAppLocalizations =>
-    lookupAppLocalizations(_currentLocale);
+    localizationsOf(_currentLocale, isIOS: system.isIOS);
 
 String appTitle({required bool developerBuild}) => developerBuild
     ? currentAppLocalizations.developerAppTitle(appName)
@@ -19,7 +21,7 @@ AppLocalizations loadAppLocalizations(Locale locale) {
       ? locale
       : const Locale('en');
   Intl.defaultLocale = Intl.canonicalizedLocale(_currentLocale.toString());
-  return lookupAppLocalizations(_currentLocale);
+  return localizationsOf(_currentLocale, isIOS: system.isIOS);
 }
 
 // AppLocalizations.delegate would not move currentAppLocalizations along.

@@ -17,8 +17,10 @@ Files only the fork has, which upstream cannot conflict with:
 - `.github/README.md` and its English copy `.github/README_en.md`, which present the fork as SwiftFlClash. GitHub shows
   the first one instead of the root one. Leave the root READMEs to upstream.
 - `.github/workflows/ios.yaml` and `.github/ios_signing.md`: the unsigned IPA for others to sign.
-- `tool/build_ios_core.sh`, `tool/package_ios.sh`, and the tests in `test/core/ios/`, `test/providers/tab_bar_test.dart`,
-  `test/widgets/app_navigation_dock_test.dart` and `test/views/about_ios_test.dart`.
+- `tool/build_ios_core.sh`, `tool/package_ios.sh`, and the tests in `test/core/ios/`,
+  `test/providers/tab_bar_test.dart`, `test/widgets/app_navigation_dock_test.dart`, `test/views/about_ios_test.dart` and
+  `test/l10n/ios_localizations_test.dart`.
+- `lib/common/ios_localizations.dart`: the app's name in its text.
 
 `concord/` and `plugins/prism_ui` are upstream's submodules, unmodified. Never commit inside them for iOS.
 
@@ -40,7 +42,8 @@ elsewhere, the right column must still hold:
 | `lib/core/api/channels/ffi_channel.dart` | the Core linked into the app opens with `NativeConcordLibrary.linked` |
 | `lib/core/desktop/ipc_auth.dart` | `IpcDialHandshake`, the dialling side |
 | `plugins/native/rust/`, `plugins/setup/setup_hooks/lib/src/target.dart` | what is compiled out for Android is out for iOS too; the iOS targets |
-| `lib/views/about.dart`, `lib/views/tools.dart` | on iOS the title is the bundle's name, SwiftFlClash, the project and Telegram links are the fork's with upstream's project below, and nothing offers an update. `appName` stays FlClash: the user agent, which some providers match, the WebDAV folder and file names use it |
+| `lib/views/about.dart`, `lib/views/tools.dart` | on iOS the title is the bundle's name, SwiftFlClash, the project and Telegram links are the fork's with upstream's project below, and nothing offers an update |
+| `lib/common/app_localizations.dart` | text comes from `localizationsOf`; see The App's Name |
 | `lib/bootstrap.dart` | no update check on iOS: it would announce upstream's releases, which have no iOS build |
 | `.github/ISSUE_TEMPLATE/` | the forms ask about iOS only and link to the fork's Telegram group; keep ours, under upstream's file names, which `issue-gate.test.js` reads |
 | `lib/pages/home.dart`, `lib/manager/app_manager.dart`, `lib/manager/theme_manager.dart`, `lib/providers/actions/theme.dart`, `lib/providers/state/navigation.dart`, `lib/views/theme.dart` | the tab bar, below |
@@ -75,6 +78,7 @@ and cancels the one still running.
      committed. Each new branch needs an answer for iOS, often `isMobile`.
    - a new plugin or a new method channel with no iOS side throws `MissingPluginException` when it is called.
    - a setting that needs a desktop or Android service should be hidden on iOS.
+   - a new text that says FlClash fails `test/l10n/ios_localizations_test.dart`; see The App's Name.
 7. Run `flutter analyze --no-fatal-infos`, the format check, and the full `dart run tool/test.dart`. No host test runs
    as iOS, since `system.isIOS` is false there, so a green suite does not cover the lines in the table.
 8. Rebuild the Core first, then the app: `tool/build_ios_core.sh iphoneos`, `flutter build ios --release`. The app build
@@ -140,6 +144,23 @@ A new destination needs nothing on the native side: its label and `Glyph` are se
 - To see the shell without a profile or the first-run disclaimer, build a throwaway entry point with
   `flutter build ios --simulator -t`, showing `HomePage` with the overrides `test/widgets/navigation_dock_test.dart` uses.
   Keep it out of the repository. The disclaimer in the real app is the user's to accept, not an agent's.
+
+## The App's Name
+
+The app is SwiftFlClash on iOS: in the two Info.plist files, in the VPN configuration `CorePlugin.swift` saves, on the
+About page and in its text.
+
+The ARB files keep saying FlClash, so that a merge does not conflict in seven languages. `localizationsOf` puts a mixin
+over the generated class of each language on iOS, and the mixin replaces the name in the texts it overrides. When
+upstream adds a text that names the app, the test fails until its key is in one of two places:
+
+- shown on iOS: an override in the mixin and an entry in the test's `_renamed`.
+- never shown on iOS, or about FlClash on another device, as `shareQrcodeTip` is: the test's `_keptKeys`.
+
+A new language needs its class in `localizationsOf`; the test covers every supported locale and fails without it.
+
+`appName` stays FlClash. The user agent, which some providers match, the WebDAV folder, and the names of backups and
+logs are built from it, so renaming it would lose old backups. The MITM certificate keeps its name too.
 
 ## The Unsigned IPA
 
