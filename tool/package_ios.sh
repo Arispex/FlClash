@@ -19,7 +19,7 @@ version=$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml)
 mkdir -p dist
 
 if [ "$method" = unsigned ]; then
-  out=dist/FlClash-$version-ios-arm64-unsigned.ipa
+  out=dist/SwiftFlClash-$version-ios-arm64-unsigned.ipa
   # The checkout's own Local.xcconfig stays out of a build for others.
   FLUTTER_XCODE_APP_BUNDLE_ID=$(sed -n 's/^APP_BUNDLE_ID *= *//p' ios/Config/App.xcconfig)
   export FLUTTER_XCODE_APP_BUNDLE_ID FLUTTER_XCODE_APP_TEAM=
@@ -43,7 +43,7 @@ if [ "$method" = unsigned ]; then
   done < <(find "$stage" -type f)
   (cd "$stage" && zip -qry "$OLDPWD/$out" Payload)
 else
-  out=dist/FlClash-$version-ios-arm64.ipa
+  out=dist/SwiftFlClash-$version-ios-arm64.ipa
   rm -rf build/ios/ipa
   flutter build ipa --release --export-method "$method" "$define"
   cp build/ios/ipa/*.ipa "$out"
