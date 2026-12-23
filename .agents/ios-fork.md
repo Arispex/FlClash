@@ -17,8 +17,8 @@ Files only the fork has, which upstream cannot conflict with:
 - `.github/README.md` and its English copy `.github/README_en.md`, which present the fork as SwiftFlClash. GitHub shows
   the first one instead of the root one. Leave the root READMEs to upstream.
 - `.github/workflows/ios.yaml` and `.github/ios_signing.md`: the unsigned IPA for others to sign.
-- `tool/build_ios_core.sh`, `tool/package_ios.sh`, and the tests in `test/core/ios/`, `test/providers/tab_bar_test.dart`
-  and `test/widgets/app_navigation_dock_test.dart`.
+- `tool/build_ios_core.sh`, `tool/package_ios.sh`, and the tests in `test/core/ios/`, `test/providers/tab_bar_test.dart`,
+  `test/widgets/app_navigation_dock_test.dart` and `test/views/about_ios_test.dart`.
 
 `concord/` and `plugins/prism_ui` are upstream's submodules, unmodified. Never commit inside them for iOS.
 
@@ -40,7 +40,8 @@ elsewhere, the right column must still hold:
 | `lib/core/api/channels/ffi_channel.dart` | the Core linked into the app opens with `NativeConcordLibrary.linked` |
 | `lib/core/desktop/ipc_auth.dart` | `IpcDialHandshake`, the dialling side |
 | `plugins/native/rust/`, `plugins/setup/setup_hooks/lib/src/target.dart` | what is compiled out for Android is out for iOS too; the iOS targets |
-| `lib/views/about.dart` | the title is the bundle's name, SwiftFlClash. `appName` stays FlClash: the user agent, which some providers match, the WebDAV folder and file names use it |
+| `lib/views/about.dart`, `lib/views/tools.dart` | on iOS the title is the bundle's name, SwiftFlClash, the project and Telegram links are the fork's with upstream's project below, and nothing offers an update. `appName` stays FlClash: the user agent, which some providers match, the WebDAV folder and file names use it |
+| `lib/bootstrap.dart` | no update check on iOS: it would announce upstream's releases, which have no iOS build |
 | `.github/ISSUE_TEMPLATE/` | the forms ask about iOS only and link to the fork's Telegram group; keep ours, under upstream's file names, which `issue-gate.test.js` reads |
 | `lib/pages/home.dart`, `lib/manager/app_manager.dart`, `lib/manager/theme_manager.dart`, `lib/providers/actions/theme.dart`, `lib/providers/state/navigation.dart`, `lib/views/theme.dart` | the tab bar, below |
 

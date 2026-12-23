@@ -266,7 +266,7 @@ class _InfoItem extends StatelessWidget {
     return ListItem.open(
       leading: const GlyphIcon(AppGlyphs.info),
       title: Text(context.appLocalizations.about),
-      widget: const AboutView(),
+      widget: AboutView(isIOS: system.isIOS),
     );
   }
 }
