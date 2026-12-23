@@ -41,6 +41,7 @@ elsewhere, the right column must still hold:
 | `lib/models/config.dart` | the default dashboard is the phone's on `isMobile` |
 | `lib/core/controller.dart` | the backend falls to `iosBackend` before the desktop one; on iOS the preload waits for the apply |
 | `lib/views/config/general.dart`, `lib/views/usage/usage.dart`, `lib/providers/usage.dart`, `lib/common/recipe.dart` | the settings hidden on iOS; see Settings on iOS |
+| `lib/views/config/network.dart` | the MTU row shows what the tunnel uses |
 | `lib/application.dart` | iOS gets `IosTunnelManager` for `VpnManager` |
 | `lib/views/dashboard/widgets/memory_info.dart` | the Core's memory comes from the tunnel |
 | `lib/views/config/tailscale.dart`, `lib/views/config/mitm_module_detail.dart` | iOS counts as running TUN, and as `ios` to a module |
@@ -162,7 +163,8 @@ The tunnel reads its options once, as it starts: MTU, congestion control and rou
 from Android's `vpnOptionsProvider`, so MITM modules' routes and the private-route bypass are already in. The app saves
 them in the VPN configuration, where a start from the system's Settings finds them too, and the running tunnel hands
 back what it started with. An MTU left at upstream's 9000 becomes 4064, above which an extension's TUN is known to slow
-down; any other value is used as set.
+down; any other value is used as set. `extensionMtu` does it for the tunnel and for the row in Settings. The saved value
+stays 9000, as in older installs and backups of other platforms, so a 9000 typed there counts as the default too.
 
 The tunnel stays the default route of each family it takes any of, and names what it leaves out as excluded routes.
 `0.0.0.0/8`, `fe80::/10` and `ff00::/8` are never named: the system keeps them off a VPN by itself.

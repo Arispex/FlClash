@@ -5,9 +5,11 @@ import 'package:fl_clash/models/clash_config.dart';
 
 const _families = ['0.0.0.0/0', '::/0'];
 
-const _extensionMtu = 4064;
-
 const _systemRoutes = ['0.0.0.0/8', 'fe80::/10', 'ff00::/8'];
+
+/// The MTU an extension runs well with, in place of upstream's default, which
+/// saved settings and other platforms' backups hold when nobody chose one.
+int extensionMtu(int mtu) => mtu == defaultTunMtu ? 4064 : mtu;
 
 /// Read by `TunnelOptions` in Shared.swift; ios-fork.md has the reasons.
 String encodeTunnelOptions({
@@ -21,7 +23,7 @@ String encodeTunnelOptions({
         family,
   ];
   return jsonEncode({
-    'mtu': mtu == defaultTunMtu ? _extensionMtu : mtu,
+    'mtu': extensionMtu(mtu),
     'congestionController': congestionController,
     'includedRoutes': included,
     'excludedRoutes': subtractCidrs(included, [

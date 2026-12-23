@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/mitm_network.dart';
 import 'package:fl_clash/core/desktop/privilege.dart';
+import 'package:fl_clash/core/ios/tunnel_options.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/models/models.dart';
@@ -430,7 +431,8 @@ List<Widget> tunItems({String? module}) {
       title: (l) => 'MTU',
       min: minTunMtu,
       max: maxTunMtu,
-      select: (state) => state.tun.mtu,
+      select: (state) =>
+          system.isIOS ? extensionMtu(state.tun.mtu) : state.tun.mtu,
       update: (state, value) => state.copyWith.tun(mtu: value),
     ),
     ConfigOptionsItem<String>(
