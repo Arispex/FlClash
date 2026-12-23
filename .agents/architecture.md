@@ -511,7 +511,7 @@ With the VPN off, the app runs the Core inside its own process (`ios/Host/CorePl
   set is the peak, not holding it: measured on a phone, 300,000 domains in one file loaded and settled under 9 MiB, and
   500,000 were killed while loading.
 - **MITM:** the library is `ios/Core/`, a wrapper that turns MITM and scripts on over upstream's; `ios-fork.md` has why
-  and how. `recipePatchOf` sends it smaller `mitm.limits` than the other platforms get.
+  and how.
 
 ### iOS Tab Bar
 

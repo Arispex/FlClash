@@ -46,7 +46,6 @@ elsewhere, the right column must still hold:
 | `lib/core/desktop/ipc_auth.dart` | `IpcDialHandshake`, the dialling side |
 | `plugins/native/rust/`, `plugins/setup/setup_hooks/lib/src/target.dart` | what is compiled out for Android is out for iOS too; the iOS targets |
 | `lib/views/about.dart`, `lib/views/tools.dart` | on iOS the title is the bundle's name, SwiftFlClash, the logo is `icon_ios.svg`, the project and Telegram links are the fork's with upstream's project below, and nothing offers an update |
-| `lib/common/recipe.dart` | `_iosMitmLimits` joins the `mitm` section when `os` is `ios` |
 | `lib/common/mitm_trust.dart`, `lib/views/config/mitm_certificate.dart` | iOS gets `IosMitmTrustStore`, its own tip, and no remove button |
 | `lib/common/app_localizations.dart` | text comes from `localizationsOf`; see The App's Name |
 | `lib/bootstrap.dart` | no update check on iOS: it would announce upstream's releases, which have no iOS build |
@@ -162,9 +161,9 @@ Upstream's iOS library has neither: `HostProfile::ios()` sets `mitm: false`, and
 - `tool/ios_core_manifest.py` writes the crate's manifest into `build/concord/app/` from `concord/Cargo.toml` and
   `bins/ios/Cargo.toml`, with upstream's lock file, so versions, patches and profiles follow the submodule. It adds
   `script`, and generated bindings for `rquickjs`, which ships none for iOS.
-- `_iosMitmLimits` keeps the buffers small. With the Core's defaults a few 5 MB responses took it past 140 MiB on a Mac.
-  A body over 1 MiB passes a script by, unchanged. On a phone the extension was sampled between 11 and 24 MiB over two
-  minutes of light use; its peak under heavy MITM traffic has not been measured.
+- MITM runs with the Core's default limits, by the user's decision: the fork reproduces upstream and adds no limits of
+  its own. The system kills the packet tunnel at 50 MiB, and with these defaults a few 5 MB responses took the Core past
+  140 MiB on a Mac. If the VPN keeps dropping in daily use, `06e1b2c1` has a smaller set in `lib/common/recipe.dart`.
 - The certificate goes through Safari, which `CertificateInstaller.swift` serves it to on the loopback. A Dart server
   stopped answering in the simulator once Safari was in front. The user installs the profile and turns on trust in
   Settings; no API does either. `trusts` asks the system about a leaf the Core signed, so it is true only after both.

@@ -66,8 +66,7 @@ closed on its side, open on its side, open upright.
 - iPad has not been tested.
 - Links such as `clash://` do not import a profile yet; add it inside the app.
 - On-demand connection is not supported yet.
-- iOS gives a VPN extension 50 MB of memory, so a very large rule set may drop the connection.
-- With MITM on, a response over 1 MB passes scripts by, unchanged.
+- iOS gives a VPN extension 50 MB of memory, so a very large rule set, or large responses with MITM on, may drop the connection.
 
 ## Feedback
 
