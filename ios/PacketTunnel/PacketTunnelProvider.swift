@@ -183,11 +183,18 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         }
     }
 
+    /// The system warns for the whole device, and the Core answers a level with 60 s without MITM.
     private func startPressure() {
-        let source = DispatchSource.makeMemoryPressureSource(eventMask: [.normal, .warning, .critical], queue: .global())
-        source.setEventHandler { [weak source] in
-            guard let event = source?.data else { return }
-            concord_memory_pressure(event.contains(.critical) ? 3 : event.contains(.warning) ? 2 : 0)
+        let source = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .global())
+        source.setEventHandler { [weak self, weak source] in
+            guard let self, let event = source?.data else { return }
+            let footprint = flc_footprint()
+            self.log.notice("memory pressure \(event.rawValue), footprint \(footprint)")
+            if footprint >= CoreSession.memoryArmed {
+                concord_memory_pressure(event.contains(.critical) ? 3 : 2)
+            } else {
+                Task { try? await self.core.call("core.releaseMemory") }
+            }
         }
         source.resume()
         pressure = source

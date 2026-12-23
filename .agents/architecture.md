@@ -516,6 +516,9 @@ With the VPN off, the app runs the Core inside its own process (`ios/Host/CorePl
   comes back. It is no hard cap, and it cannot make the Tailscale library give memory back. `CoreSession` sets it
   through `ConcordIosOptions`, to the 50 MiB limit and 5 MiB margin sing-box uses in an extension. Upstream's 44 and 6
   act at 32 and 38 MiB, which Tailscale left too little room under: ads came back while the VPN looked fine.
+- **System memory warnings:** they can come from other apps, and the Core holds a level it is told for 60 s, with MITM
+  off. So the tunnel passes one on only from 40 MiB of its own, where the watchdog arms, and below that has the Core
+  free its caches. In the simulator one warning at 20 MiB left 18% of 50 s of responses rewritten; now all are.
 - **Options:** MTU, congestion control and routes come with the VPN configuration and are read once, at the start; see
   Settings on iOS in `ios-fork.md`.
 - **MITM:** the library is `ios/Core/`, a wrapper that turns MITM and scripts on over upstream's; `ios-fork.md` has why

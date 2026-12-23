@@ -2,13 +2,19 @@ import Foundation
 
 /// One JSON-RPC session with the Core in this process.
 final class CoreSession: @unchecked Sendable {
+    private static let memoryLimit: UInt64 = 50 << 20
+    private static let memoryMargin: UInt64 = 5 << 20
+    /// Where the Core's own watchdog starts to hold MITM back.
+    static let memoryArmed = memoryLimit - 2 * memoryMargin
+
     private let lock = NSLock()
     private var session: UInt64 = 0
     private var nextID = 1
     private var pending: [Int: CheckedContinuation<[String: Any], Error>] = [:]
 
     func open() throws {
-        var options = ConcordIosOptions(worker_threads: 0, memory_limit: 50 << 20, memory_safety_margin: 5 << 20)
+        var options = ConcordIosOptions(
+            worker_threads: 0, memory_limit: Self.memoryLimit, memory_safety_margin: Self.memoryMargin)
         guard concord_start(&options) == 0 else { throw CoreError("the core did not start") }
         let context = Unmanaged.passRetained(self).toOpaque()
         let opened = concord_open_callback({ context, data, len in
