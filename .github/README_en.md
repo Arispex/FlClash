@@ -30,9 +30,8 @@ On the Home Screen the app is called FlClash. A beta build lasts 90 days; update
 
 <br>
 
-> [!IMPORTANT]
-> This takes a **paid Apple developer account**. Apple does not grant a free Apple ID the Network Extension capability
-> the VPN needs, so the proxy cannot work without one.
+This takes a **paid Apple developer account**. Apple does not grant a free Apple ID the Network Extension capability
+the VPN needs, so the proxy cannot work without one.
 
 1. Sign in to GitHub, open the [latest successful build](https://github.com/Arispex/FlClash/actions/workflows/ios.yaml?query=branch%3Aios+is%3Asuccess), and download the unsigned IPA from Artifacts at the foot of the page.
 2. Unzip it, then sign and install it as the [requirements](ios_signing.md) say.

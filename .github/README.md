@@ -30,8 +30,7 @@
 
 <br>
 
-> [!IMPORTANT]
-> 需要**付费的 Apple 开发者账号**。VPN 所需的 Network Extension 权限不对免费 Apple ID 开放，免费账号签名后无法使用代理。
+需要**付费的 Apple 开发者账号**。VPN 所需的 Network Extension 权限不对免费 Apple ID 开放，免费账号签名后无法使用代理。
 
 1. 登录 GitHub，打开[最近成功的构建](https://github.com/Arispex/FlClash/actions/workflows/ios.yaml?query=branch%3Aios+is%3Asuccess)，点进最新一次，在页面底部的 Artifacts 下载未签名的 IPA 并解压。
 2. 按[签名要求](ios_signing.md)签名并安装。
