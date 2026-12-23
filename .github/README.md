@@ -23,7 +23,7 @@
 1. 从 App Store 安装 [TestFlight](https://apps.apple.com/app/testflight/id899247664)。
 2. 在 iPhone 上打开 **[测试邀请链接](https://testflight.apple.com/join/4yP8Jyw5)**，点“接受”，再点“安装”。
 
-装好后，桌面图标的名字是 FlClash。每个测试版本有效期 90 天，过期前更新即可。
+每个测试版本有效期 90 天，过期前更新即可。
 
 <details>
 <summary><b>不用 TestFlight，自己签名安装</b></summary>

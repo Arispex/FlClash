@@ -40,6 +40,7 @@ elsewhere, the right column must still hold:
 | `lib/core/api/channels/ffi_channel.dart` | the Core linked into the app opens with `NativeConcordLibrary.linked` |
 | `lib/core/desktop/ipc_auth.dart` | `IpcDialHandshake`, the dialling side |
 | `plugins/native/rust/`, `plugins/setup/setup_hooks/lib/src/target.dart` | what is compiled out for Android is out for iOS too; the iOS targets |
+| `lib/views/about.dart` | the title is the bundle's name, SwiftFlClash. `appName` stays FlClash: the user agent, which some providers match, the WebDAV folder and file names use it |
 | `.github/ISSUE_TEMPLATE/` | the forms ask about iOS only and link to the fork's Telegram group; keep ours, under upstream's file names, which `issue-gate.test.js` reads |
 | `lib/pages/home.dart`, `lib/manager/app_manager.dart`, `lib/manager/theme_manager.dart`, `lib/providers/actions/theme.dart`, `lib/providers/state/navigation.dart`, `lib/views/theme.dart` | the tab bar, below |
 

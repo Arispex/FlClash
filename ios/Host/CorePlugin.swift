@@ -84,9 +84,9 @@ final class CorePlugin {
         if manager.connection.status == .connected { return }
         let settings = NETunnelProviderProtocol()
         settings.providerBundleIdentifier = Bundle.main.bundleIdentifier! + ".tunnel"
-        settings.serverAddress = "FlClash"
+        settings.serverAddress = "SwiftFlClash"
         manager.protocolConfiguration = settings
-        manager.localizedDescription = "FlClash"
+        manager.localizedDescription = "SwiftFlClash"
         manager.isEnabled = true
         try await manager.saveToPreferences()
         // A manager saved for the first time starts only after it is loaded again.

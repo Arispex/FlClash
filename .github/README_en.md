@@ -23,7 +23,7 @@ You need iOS 16 or later.
 1. Get [TestFlight](https://apps.apple.com/app/testflight/id899247664) from the App Store.
 2. Open the **[invitation link](https://testflight.apple.com/join/4yP8Jyw5)** on your iPhone, then tap Accept and Install.
 
-On the Home Screen the app is called FlClash. A beta build lasts 90 days; update before it expires.
+A beta build lasts 90 days; update before it expires.
 
 <details>
 <summary><b>Sign it yourself instead</b></summary>
