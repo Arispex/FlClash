@@ -1,12 +1,12 @@
-name: iOS 功能请求 / iOS feature request
-description: 提出只和 iOS 有关的功能，如小组件、快捷指令或 iPad 适配 / Ask for something specific to iOS, such as widgets, Shortcuts or iPad layout
+name: 功能请求 / Feature request
+description: 为 SwiftFlClash 提出只和 iOS 有关的功能，如小组件、快捷指令或 iPad 适配 / Ask SwiftFlClash for something specific to iOS, such as widgets, Shortcuts or iPad layout
 title: "[Feature] "
 labels: [enhancement]
 body:
   - type: markdown
     attributes:
       value: |
-        这里只加 **iOS 特有**的功能。各平台通用的功能请到[上游](https://github.com/concord-net/FlClash/issues)提，上游加了之后会同步过来。/ Only features **specific to iOS** are added here. Ask for anything that fits every platform [upstream](https://github.com/concord-net/FlClash/issues); it is synced here once upstream has it.
+        SwiftFlClash 只加 **iOS 特有**的功能。各平台通用的功能请到[上游](https://github.com/concord-net/FlClash/issues)提，上游加了之后会同步过来。/ SwiftFlClash only adds features **specific to iOS**. Ask for anything that fits every platform [upstream](https://github.com/concord-net/FlClash/issues); it is synced here once upstream has it.
   - type: textarea
     id: problem
     attributes:

@@ -1,14 +1,14 @@
-name: iOS 问题反馈 / iOS bug report
-description: FlClash 在 iPhone 或 iPad 上出错、闪退或不能正常代理 / FlClash fails, crashes or does not proxy on an iPhone or iPad
+name: 问题反馈 / Bug report
+description: SwiftFlClash 出错、闪退或不能正常代理 / SwiftFlClash fails, crashes or does not proxy as it should
 title: "[BUG] "
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        这里只处理 **iOS 版**的问题。/ This repository handles the **iOS** app only.
+        这里只处理 **SwiftFlClash（iOS 版）**的问题。/ This repository handles **SwiftFlClash, the iOS app**, only.
 
-        - Android、Windows、macOS、Linux 版的问题，请到[上游](https://github.com/concord-net/FlClash/issues)反馈。/ Problems of the other platforms go [upstream](https://github.com/concord-net/FlClash/issues).
+        - FlClash 的 Android、Windows、macOS、Linux 版的问题，请到[上游](https://github.com/concord-net/FlClash/issues)反馈。/ Problems of FlClash on the other platforms go [upstream](https://github.com/concord-net/FlClash/issues).
         - 使用方法、订阅和节点的问题，请到 [Telegram 群](https://t.me/+tRYFhVzgj-I5MmU1)交流。/ Usage, subscription and node questions go to the [Telegram group](https://t.me/+tRYFhVzgj-I5MmU1).
   - type: input
     id: version
@@ -62,7 +62,7 @@ body:
   - type: dropdown
     id: upstream
     attributes:
-      label: 官方的 Android 或桌面版有同样的问题吗 / Does the official Android or desktop app do the same
+      label: 官方 FlClash 的 Android 或桌面版有同样的问题吗 / Does the official FlClash on Android or desktop do the same
       description: 如果有，请直接到上游反馈，修复后会同步过来。/ If it does, report it upstream; the fix is then synced here.
       options:
         - 没有，只在 iOS 上出现 / No, only on iOS
@@ -84,8 +84,8 @@ body:
     attributes:
       label: 复现步骤 / Steps to reproduce
       description: >-
-        从打开 FlClash 开始，按顺序写每一步。布局问题请写明横屏还是竖屏，iPhone Duo 另写合上还是展开。/
-        Each step in order, from opening FlClash. For a layout problem, say how the phone was held and, on iPhone Duo,
+        从打开 SwiftFlClash 开始，按顺序写每一步。布局问题请写明横屏还是竖屏，iPhone Duo 另写合上还是展开。/
+        Each step in order, from opening SwiftFlClash. For a layout problem, say how the phone was held and, on iPhone Duo,
         whether it was open or closed.
       placeholder: |
         1. 导入订阅 / Import a subscription

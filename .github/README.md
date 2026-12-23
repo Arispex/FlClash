@@ -1,61 +1,59 @@
 <div align="center">
 
-<img src="../assets/images/icon.png" alt="FlClash" width="88">
+<img src="assets/hero.svg" alt="SwiftFlClash：iPhone 上的 FlClash" width="100%">
 
-# FlClash for iOS
+<h3>你熟悉的 FlClash，现在有了 iOS 版</h3>
 
-[FlClash](https://github.com/concord-net/FlClash) 有 Android、Windows、macOS 和 Linux 版，唯独没有 iOS。<br>
-这个 fork 只做一件事：把缺的那一块补上。
+界面和内核沿用 [FlClash](https://github.com/concord-net/FlClash)，VPN 和标签栏使用 iOS 原生实现。<br>
+由个人维护，随上游持续更新。
 
 [![TestFlight](https://img.shields.io/badge/TestFlight-加入测试-0D96F6?style=for-the-badge&logo=apple&logoColor=white)](https://testflight.apple.com/join/4yP8Jyw5)
 [![Telegram](https://img.shields.io/badge/Telegram-交流群-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/+tRYFhVzgj-I5MmU1)
 
-**简体中文** · [English](#english) · [上游 README](../README_zh_CN.md)
+**简体中文** · [English](README_en.md)
 
-[![iOS 16+](https://img.shields.io/badge/iOS-16%2B-000000?style=flat-square&logo=apple&logoColor=white)](#安装)
-[![Upstream](https://img.shields.io/badge/upstream-concord--net%2FFlClash-F44847?style=flat-square&logo=github)](https://github.com/concord-net/FlClash)
-[![License](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
+[安装](#安装) · [特点](#特点) · [限制](#目前的限制) · [反馈](#反馈) · [开发](#开发)
 
 </div>
-
-> [!NOTE]
-> 这是个人维护的非官方版本，与上游团队无关。
-> 要用 Android 或桌面版，请直接去[上游下载](https://github.com/concord-net/FlClash/releases/latest)，这里不提供。
 
 ## 安装
 
 需要 iOS 16 或更高版本。
 
-### TestFlight（推荐）
-
-不用自己签名，也不需要开发者账号：
-
 1. 从 App Store 安装 [TestFlight](https://apps.apple.com/app/testflight/id899247664)。
-2. 在 iPhone 上打开[测试邀请链接](https://testflight.apple.com/join/4yP8Jyw5)，点"接受"，再点"安装"。它在 TestFlight 里叫 **SwiftFlClash**。
+2. 在 iPhone 上打开 **[测试邀请链接](https://testflight.apple.com/join/4yP8Jyw5)**，点“接受”，再点“安装”。
 
-每个测试版本的有效期是 90 天，过期前更新到新版本即可。
+装好后，桌面图标的名字是 FlClash。每个测试版本有效期 90 天，过期前更新即可。
 
 <details>
-<summary><b>自签安装</b>（需要付费的 Apple 开发者账号）</summary>
+<summary><b>不用 TestFlight，自己签名安装</b></summary>
 
 <br>
 
-[![iOS build](https://github.com/Arispex/FlClash/actions/workflows/ios.yaml/badge.svg?branch=ios)](https://github.com/Arispex/FlClash/actions/workflows/ios.yaml)
+> [!IMPORTANT]
+> 需要**付费的 Apple 开发者账号**。VPN 所需的 Network Extension 权限不对免费 Apple ID 开放，免费账号签名后无法使用代理。
 
 1. 登录 GitHub，打开[最近成功的构建](https://github.com/Arispex/FlClash/actions/workflows/ios.yaml?query=branch%3Aios+is%3Asuccess)，点进最新一次，在页面底部的 Artifacts 下载未签名的 IPA 并解压。
 2. 按[签名要求](ios_signing.md)签名并安装。
 
-VPN 所需的 Network Extension 权限不对免费 Apple ID 开放，免费账号签名后无法使用代理。
-
 </details>
 
-## 为 iOS 做了什么
+> [!NOTE]
+> SwiftFlClash 是个人维护的非官方版本，与 FlClash 团队无关。
+> Android 和桌面版请到[上游下载](https://github.com/concord-net/FlClash/releases/latest)。
 
-- **系统 VPN**：Concord 内核运行在 Packet Tunnel 扩展里，由 iOS 管理。退出 App，代理照常工作。
-- **系统标签栏**：导航栏换成 iOS 原生的，位置由系统决定。
-- **其余保持原样**：配置、代理组、规则、连接、日志，都是上游的那一套。
+## 特点
 
-在 iPhone Duo 上，标签栏会跟着姿势走：
+| | |
+| --- | --- |
+| **系统级 VPN** | Concord 内核运行在 iOS 的 Packet Tunnel 扩展里。退出 App，代理照常工作。 |
+| **原生标签栏** | 用的是系统自己的标签栏，位置由 iOS 决定，在 iPhone Duo 上也合适。 |
+| **熟悉的 FlClash** | 配置、代理组、规则、连接、日志，都是上游的那一套，并随上游更新。 |
+| **开源无广告** | 与上游一样，以 GPL-3.0 协议发布。 |
+
+### 为 iPhone Duo 准备好了
+
+合上、展开、横握、竖握，标签栏都会移到系统安排的位置：
 
 <p align="center">
   <img src="assets/duo-tab-bar.svg" alt="iPhone Duo 合上或横向展开时，标签栏在侧边；竖向展开时，标签栏在底部" width="92%">
@@ -68,15 +66,19 @@ VPN 所需的 Network Extension 权限不对免费 Apple ID 开放，免费账�
 - 暂不支持按需连接。
 - iOS 只给 VPN 扩展 50 MB 内存，特别大的规则集可能导致连接中断。
 
-## 谁负责什么
+## 反馈
 
-| 上游 | 这里 |
+| 遇到什么 | 去哪里 |
 | --- | --- |
-| 界面、功能、Concord 内核 | 让它们在 iOS 上跑起来 |
-| Android、Windows、macOS、Linux | iPhone |
-| 新功能和通用问题的修复 | 定期同步，不另起炉灶 |
+| 只在 iOS 上出现的问题、iOS 特有的功能建议 | [提 Issue](https://github.com/Arispex/FlClash/issues/new/choose) |
+| 用法、订阅和节点的疑问 | [Telegram 交流群](https://t.me/+tRYFhVzgj-I5MmU1) |
+| 官方的 Android 或桌面版也有的问题 | [上游 Issues](https://github.com/concord-net/FlClash/issues) |
 
-`main` 是上游的镜像，一个字不改；所有 iOS 的工作都在 `ios` 分支上：
+发截图或日志前，请先遮住订阅链接和节点信息。
+
+## 开发
+
+这个仓库只维护 iOS，其余都从上游同步。`main` 是上游的镜像，一个字不改；iOS 的工作都在 `ios` 分支上：
 
 ```mermaid
 gitGraph
@@ -91,9 +93,7 @@ gitGraph
    commit id: "继续适配"
 ```
 
-## 自己构建
-
-需要一台装有 Xcode 27 的 Mac，以及 Flutter、Go 和 Rust，版本见[上游说明](../README_zh_CN.md#从源码构建)。
+自己构建需要一台装有 Xcode 27 的 Mac，以及 Flutter、Go 和 Rust，版本见[上游说明](../README_zh_CN.md#从源码构建)：
 
 ```bash
 git clone --recursive https://github.com/Arispex/FlClash.git
@@ -104,35 +104,8 @@ make package-ios METHOD=unsigned
 
 产物在 `dist/`。想参与维护，或者让 AI 帮忙合并上游，先读[维护文档](../.agents/ios-fork.md)。
 
-## 遇到问题
-
-- **只在 iOS 上出现**：在[这里提 Issue](https://github.com/Arispex/FlClash/issues/new/choose)，按模板填写就行。请不要去上游反馈。
-- **用法、订阅和节点**：来 [Telegram 交流群](https://t.me/+tRYFhVzgj-I5MmU1)问。
-- **官方的 Android 或桌面版也能复现**：去[上游提 Issue](https://github.com/concord-net/FlClash/issues)。
-
-发截图或日志前，请先遮住订阅链接和节点信息。
-
 ## 致谢
 
-这个 App 的绝大部分来自 [FlClash](https://github.com/concord-net/FlClash) 和 [Concord](https://github.com/concord-net/concord) 的作者们。觉得好用，请先给上游点一颗 Star。
+SwiftFlClash 的绝大部分来自 [FlClash](https://github.com/concord-net/FlClash) 和 [Concord](https://github.com/concord-net/concord) 的作者们。觉得好用，请先给上游点一颗 Star。
 
-与上游一样，以 [GPL-3.0](../LICENSE) 协议发布。
-
----
-
-## English
-
-An unofficial fork that adds the one platform [FlClash](https://github.com/concord-net/FlClash) does not cover: iOS.
-Everything else is synced from upstream. `main` mirrors it untouched, and the iOS work lives on `ios`.
-
-- The Concord core runs in a Packet Tunnel extension, so the proxy keeps working after you quit the app.
-- Navigation uses the system tab bar, which iOS places by itself, iPhone Duo included.
-- Not there yet: iPad testing, importing a profile from a link, and on-demand connection.
-
-**Install** on iOS 16 or later through [TestFlight](https://testflight.apple.com/join/4yP8Jyw5), where it is called SwiftFlClash. To
-sign it yourself, take the unsigned IPA from the
-[latest successful run](https://github.com/Arispex/FlClash/actions/workflows/ios.yaml?query=branch%3Aios+is%3Asuccess);
-that needs a **paid Apple developer account**, see the [requirements](ios_signing.md).
-
-**iOS-only problems** go to [this repository's issues](https://github.com/Arispex/FlClash/issues/new/choose), not upstream;
-questions go to the [Telegram group](https://t.me/+tRYFhVzgj-I5MmU1). For Android and desktop, use the [upstream releases](https://github.com/concord-net/FlClash/releases/latest).
+以 [GPL-3.0](../LICENSE) 协议发布。
