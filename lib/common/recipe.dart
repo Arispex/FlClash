@@ -244,7 +244,7 @@ List<PatchEntry> recipePatchOf(PatchInputs data) {
     ..._generalEntries(data, os),
     ..._tunEntries(data),
     ..._snifferEntries(data.overrides),
-    ..._mitmEntries(data),
+    ..._mitmEntries(data, os),
     const PatchEntry.replace(['profile', 'store-selected'], false),
     PatchEntry.replace(['geox-url'], data.patchConfig.geoXUrl.raw),
     PatchEntry.replace([
@@ -351,8 +351,19 @@ Iterable<PatchEntry> _snifferEntries(ProfileOverrides overrides) =>
       nested: SnifferOverrideKey.sniffSection,
     );
 
-Iterable<PatchEntry> _mitmEntries(PatchInputs data) {
+/// The system kills the packet tunnel at 50 MiB, which the Core's defaults would
+/// fill several times over. A larger body goes on as it came.
+const _iosMitmLimits = {
+  'max-body-size': 1 << 20,
+  'body-buffer': 3 << 20,
+  'script-concurrency': 1,
+  'script-memory': 8 << 20,
+  'capture-bytes': 1 << 20,
+};
+
+Iterable<PatchEntry> _mitmEntries(PatchInputs data, String os) {
   final mitm = data.patchConfig.mitm;
+  final core = mitm.coreJson(MitmRules(hostname: mitm.hostname));
   final modules = data.mitmModules;
   final policies = <String>{for (final module in modules) ...module.policies};
   final network = MitmNetwork.merge(
@@ -364,7 +375,9 @@ Iterable<PatchEntry> _mitmEntries(PatchInputs data) {
     PatchEntry.replace(
       ['mitm'],
       {
-        ...mitm.coreJson(MitmRules(hostname: mitm.hostname)),
+        ...core,
+        if (os == 'ios')
+          'limits': {..._iosMitmLimits, ...?core['limits'] as Map?},
         if (mitm.enable) ...{
           'modules': [
             for (final module in modules)

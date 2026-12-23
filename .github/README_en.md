@@ -48,6 +48,7 @@ the VPN needs, so the proxy cannot work without one.
 | --- | --- |
 | **System VPN** | The Concord core runs in an iOS Packet Tunnel extension, so the proxy keeps working after you quit the app. |
 | **Native tab bar** | It is the system's own, placed by iOS, and at home on iPhone Duo too. |
+| **MITM and scripts** | HTTPS decryption, rewrites, capture and scripts, with modules from Surge, Loon, Quantumult X and Stash. |
 | **The FlClash you know** | Profiles, proxy groups, rules, connections and logs are upstream's, and follow its updates. |
 | **Open source, no ads** | Released under GPL-3.0, like upstream. |
 
@@ -66,6 +67,7 @@ closed on its side, open on its side, open upright.
 - Links such as `clash://` do not import a profile yet; add it inside the app.
 - On-demand connection is not supported yet.
 - iOS gives a VPN extension 50 MB of memory, so a very large rule set may drop the connection.
+- With MITM on, a response over 1 MB passes scripts by, unchanged.
 
 ## Feedback
 

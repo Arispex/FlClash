@@ -28,6 +28,8 @@ fi
 
 export CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-$PWD/concord/target}
 export IPHONEOS_DEPLOYMENT_TARGET=16.0
+# The MITM certificate the user installs carries it.
+export CONCORD_PRODUCT_NAME=SwiftFlClash
 
 # No local path lands in the binary; of the prefixes that match, the last one wins.
 rust_flags=()
@@ -40,7 +42,10 @@ export CARGO_ENCODED_RUSTFLAGS
 CARGO_ENCODED_RUSTFLAGS=$(IFS=$'\x1f'; echo "${rust_flags[*]}")
 export "CFLAGS_${target//-/_}=${c_flags[*]}" "CXXFLAGS_${target//-/_}=${c_flags[*]}"
 
-(cd concord && cargo build --locked --release --target "$target" -p concord-ios)
+manifest=build/concord/app
+python3 tool/ios_core_manifest.py "$manifest"
+# From concord/, whose toolchain file and cargo configuration apply to the directory cargo runs in.
+(cd concord && cargo build --release --target "$target" --manifest-path "../$manifest/Cargo.toml")
 
 out=build/concord/$platform
 mkdir -p "$out"

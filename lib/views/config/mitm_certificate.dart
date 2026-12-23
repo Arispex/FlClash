@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/ios_localizations.dart';
 import 'package:fl_clash/common/mitm_trust.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';
@@ -151,6 +152,12 @@ class _MitmCertificateSheetState extends ConsumerState<MitmCertificateSheet>
   }) {
     if (!canTrust) {
       return appLocalizations.mitmCertificateExportTip;
+    }
+    if (system.isIOS) {
+      return iosCertificateTip(
+        appLocalizations,
+        trusted: check?.trust == MitmTrust.ready,
+      );
     }
     if (isAndroid) {
       return check?.systemStore == true
@@ -443,6 +450,7 @@ class _MitmCertificateSheetState extends ConsumerState<MitmCertificateSheet>
     };
     final removable =
         canTrust &&
+        !system.isIOS &&
         switch (trust.value?.trust) {
           MitmTrust.ready || MitmTrust.untrusted => true,
           _ => false,

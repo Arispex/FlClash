@@ -15,6 +15,7 @@ import 'package:path/path.dart';
 import 'app_localizations.dart';
 import 'exception.dart';
 import 'file.dart';
+import 'ios_certificate.dart';
 import 'linux_elevation.dart';
 import 'print.dart';
 import 'system.dart';
@@ -85,6 +86,9 @@ MitmTrustStore? mitmTrustStoreForPlatform() {
   }
   if (system.isAndroid && app != null) {
     return AndroidMitmTrustStore(app!);
+  }
+  if (system.isIOS) {
+    return const IosMitmTrustStore();
   }
   return null;
 }

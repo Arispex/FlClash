@@ -75,4 +75,17 @@ void main() {
       }
     });
   }
+
+  test('every language says how to install and remove the certificate', () {
+    final tips = {
+      for (final locale in AppLocalizations.supportedLocales)
+        for (final trusted in [false, true])
+          iosCertificateTip(
+            localizationsOf(locale, isIOS: true),
+            trusted: trusted,
+          ),
+    };
+
+    expect(tips, hasLength(AppLocalizations.supportedLocales.length * 2));
+  });
 }

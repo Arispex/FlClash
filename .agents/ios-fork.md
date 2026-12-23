@@ -11,16 +11,18 @@ reach it. Do not refactor, reformat or fix upstream code here along the way.
 
 Files only the fork has, which upstream cannot conflict with:
 
-- `ios/`: the app, the packet tunnel extension and the Xcode project.
+- `ios/`: the app, the packet tunnel extension, the Xcode project, and in `ios/Core/` the library both link; see MITM and
+  Scripts.
 - `lib/core/ios/`: the Core backend that moves between the app and the extension.
 - `lib/widgets/app_navigation_dock.dart` and `lib/providers/tab_bar.dart`: the tab bar.
 - `.github/README.md` and its English copy `.github/README_en.md`, which present the fork as SwiftFlClash. GitHub shows
   the first one instead of the root one. Leave the root READMEs to upstream.
 - `.github/workflows/ios.yaml` and `.github/ios_signing.md`: the unsigned IPA for others to sign.
-- `tool/build_ios_core.sh`, `tool/package_ios.sh`, and the tests in `test/core/ios/`,
+- `tool/build_ios_core.sh`, `tool/ios_core_manifest.py`, `tool/package_ios.sh`, and the tests in `test/core/ios/`,
   `test/providers/tab_bar_test.dart`, `test/widgets/app_navigation_dock_test.dart`, `test/views/about_ios_test.dart` and
   `test/l10n/ios_localizations_test.dart`.
-- `lib/common/ios_localizations.dart`: the app's name in its text.
+- `lib/common/ios_localizations.dart`: the app's name in its text, and how to install the MITM certificate.
+- `lib/common/ios_certificate.dart`: the MITM certificate's trust and install.
 - `ios/Host/AppIcon.icon` and `assets/images/icon_ios.svg`: the logo.
 
 `concord/` and `plugins/prism_ui` are upstream's submodules, unmodified. Never commit inside them for iOS.
@@ -44,6 +46,8 @@ elsewhere, the right column must still hold:
 | `lib/core/desktop/ipc_auth.dart` | `IpcDialHandshake`, the dialling side |
 | `plugins/native/rust/`, `plugins/setup/setup_hooks/lib/src/target.dart` | what is compiled out for Android is out for iOS too; the iOS targets |
 | `lib/views/about.dart`, `lib/views/tools.dart` | on iOS the title is the bundle's name, SwiftFlClash, the logo is `icon_ios.svg`, the project and Telegram links are the fork's with upstream's project below, and nothing offers an update |
+| `lib/common/recipe.dart` | `_iosMitmLimits` joins the `mitm` section when `os` is `ios` |
+| `lib/common/mitm_trust.dart`, `lib/views/config/mitm_certificate.dart` | iOS gets `IosMitmTrustStore`, its own tip, and no remove button |
 | `lib/common/app_localizations.dart` | text comes from `localizationsOf`; see The App's Name |
 | `lib/bootstrap.dart` | no update check on iOS: it would announce upstream's releases, which have no iOS build |
 | `.github/ISSUE_TEMPLATE/` | the forms ask about iOS only and link to the fork's Telegram group; keep ours, under upstream's file names, which `issue-gate.test.js` reads |
@@ -71,7 +75,8 @@ and cancels the one still running.
 3. Check the pins against the local toolchain: `concord/rust-toolchain.toml`, and Flutter in `project.md`. A checkout
    may carry a private toolchain in a git-ignored directory; use that one, and install nothing globally unless told to.
 4. If the `concord` pointer moved, compare `ios/Shared/Concord.h` with `bins/ios/src/abi.rs` and `crates/ffi/src` inside
-   it. The header is written by hand, so a changed signature or struct still links, and then corrupts memory.
+   it. The header is written by hand, so a changed signature or struct still links, and then corrupts memory. Compare
+   `ios/Core/lib.rs` with `bins/ios/src/lib.rs` and `core.rs` as well; see MITM and Scripts.
 5. `flutter pub get`, then the code generation in `commands.md`. Drop a generated file whose only change is a hash of
    code the merge did not touch.
 6. Look for what upstream added without iOS in mind. None of it conflicts:
@@ -146,6 +151,27 @@ A new destination needs nothing on the native side: its label and `Glyph` are se
   `flutter build ios --simulator -t`, showing `HomePage` with the overrides `test/widgets/navigation_dock_test.dart` uses.
   Keep it out of the repository. The disclaimer in the real app is the user's to accept, not an agent's.
 
+## MITM and Scripts
+
+Upstream's iOS library has neither: `HostProfile::ios()` sets `mitm: false`, and `bins/ios` leaves out the engine's
+`script` feature. Its reason is not written down; memory is the likely one. The fork turns both on without touching
+`concord/`:
+
+- `ios/Core/lib.rs` compiles upstream's own `bins/ios/src` files by path and wraps `Core::new` to set `host.mitm`. A
+  file, or a method of `Core` that `abi.rs` calls, which upstream adds there fails the build until the wrapper has it.
+- `tool/ios_core_manifest.py` writes the crate's manifest into `build/concord/app/` from `concord/Cargo.toml` and
+  `bins/ios/Cargo.toml`, with upstream's lock file, so versions, patches and profiles follow the submodule. It adds
+  `script`, and generated bindings for `rquickjs`, which ships none for iOS.
+- `_iosMitmLimits` keeps the buffers small. With the Core's defaults a few 5 MB responses took it past 140 MiB on a Mac.
+  A body over 1 MiB passes a script by, unchanged. On a phone the extension was sampled between 11 and 24 MiB over two
+  minutes of light use; its peak under heavy MITM traffic has not been measured.
+- The certificate goes through Safari, which `CertificateInstaller.swift` serves it to on the loopback. A Dart server
+  stopped answering in the simulator once Safari was in front. The user installs the profile and turns on trust in
+  Settings; no API does either. `trusts` asks the system about a leaf the Core signed, so it is true only after both.
+- `CONCORD_PRODUCT_NAME` in `tool/build_ios_core.sh` names the certificate. One made before it was set says Concord.
+
+If upstream turns either on for iOS itself, drop the wrapper and build `-p concord-ios` again.
+
 ## The App's Name
 
 The app is SwiftFlClash on iOS: in the two Info.plist files, in the VPN configuration `CorePlugin.swift` saves, on the
@@ -161,7 +187,7 @@ upstream adds a text that names the app, the test fails until its key is in one 
 A new language needs its class in `localizationsOf`; the test covers every supported locale and fails without it.
 
 `appName` stays FlClash. The user agent, which some providers match, the WebDAV folder, and the names of backups and
-logs are built from it, so renaming it would lose old backups. The MITM certificate keeps its name too.
+logs are built from it, so renaming it would lose old backups. An exported MITM certificate keeps its file name too.
 
 ## The Logo
 

@@ -9,6 +9,7 @@ final class CorePlugin {
     private static let stopTimeout: TimeInterval = 15
     private let channel: FlutterMethodChannel
     private let monitor = NWPathMonitor()
+    private let installer = CertificateInstaller()
     private var manager: NETunnelProviderManager?
     private var observer: NSObjectProtocol?
 
@@ -16,19 +17,23 @@ final class CorePlugin {
         channel = FlutterMethodChannel(name: "com.follow.clash/ios_core", binaryMessenger: messenger)
         channel.setMethodCallHandler { [weak self] call, result in
             Task { @MainActor in
-                do { result(try await self?.handle(call.method)) } catch {
+                do { result(try await self?.handle(call.method, call.arguments)) } catch {
                     result(FlutterError(code: "ios_core", message: error.localizedDescription, details: nil))
                 }
             }
         }
     }
 
-    private func handle(_ method: String) async throws -> Any? {
+    private func handle(_ method: String, _ arguments: Any?) async throws -> Any? {
         switch method {
         case "homePath": return try Shared.home().path
         case "startCore": try startCore()
         case "systemDns": return Shared.systemDNS()
         case "watch": watch()
+        case "trusts": return try await trusts(arguments)
+        case "installCertificate":
+            guard let certificate = arguments as? FlutterStandardTypedData else { throw CoreError("no certificate") }
+            try await installer.open(certificate.data)
         case "status": return Self.name(try await loaded()?.connection.status ?? .invalid)
         case "start": try await start()
         case "stop": try await stop()
@@ -36,6 +41,22 @@ final class CorePlugin {
         default: return FlutterMethodNotImplemented
         }
         return nil
+    }
+
+    private func trusts(_ arguments: Any?) async throws -> Bool {
+        guard let map = arguments as? [String: Any], let host = map["host"] as? String,
+              let leaf = map["leaf"] as? FlutterStandardTypedData, let ca = map["ca"] as? FlutterStandardTypedData
+        else { throw CoreError("trusts: bad arguments") }
+        let chain = [leaf.data, ca.data]
+        return try await Task.detached {
+            let certificates = chain.compactMap { SecCertificateCreateWithData(nil, $0 as CFData) }
+            guard certificates.count == chain.count else { throw CoreError("the certificate cannot be read") }
+            var trust: SecTrust?
+            let policy = SecPolicyCreateSSL(true, host as CFString)
+            guard SecTrustCreateWithCertificates(certificates as CFArray, policy, &trust) == errSecSuccess, let trust
+            else { throw CoreError("the certificate cannot be checked") }
+            return SecTrustEvaluateWithError(trust, nil)
+        }.value
     }
 
     private func startCore() throws {
