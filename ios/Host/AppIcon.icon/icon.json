@@ -6,11 +6,11 @@
           "glass": false,
           "image-name-specializations": [
             {
-              "value": "art.png"
+              "value": "art.svg"
             },
             {
-              "appearance": "dark",
-              "value": "art_dark.png"
+              "appearance": "tinted",
+              "value": "art_tinted.svg"
             }
           ],
           "name": "art"
@@ -32,11 +32,15 @@
           "glass": false,
           "image-name-specializations": [
             {
-              "value": "plate.png"
+              "value": "plate.svg"
             },
             {
               "appearance": "dark",
-              "value": "plate_dark.png"
+              "value": "plate_dark.svg"
+            },
+            {
+              "appearance": "tinted",
+              "value": "plate_dark.svg"
             }
           ],
           "name": "plate"

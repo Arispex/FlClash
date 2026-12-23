@@ -10,6 +10,7 @@ import 'package:fl_clash/views/dashboard/widgets/live_status_builtin.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 @immutable
 class Contributor {
@@ -181,7 +182,7 @@ class AboutView extends ConsumerWidget {
         ),
         children: [
           _AboutHero(
-            title: isIOS ? globalState.packageInfo.appName : appName,
+            isIOS: isIOS,
             onCheckUpdate: isIOS ? null : () => _checkUpdate(context, ref),
             onEnterDeveloperMode: () {
               ref
@@ -229,12 +230,12 @@ class AboutView extends ConsumerWidget {
 }
 
 class _AboutHero extends StatelessWidget {
-  final String title;
+  final bool isIOS;
   final VoidCallback? onCheckUpdate;
   final VoidCallback onEnterDeveloperMode;
 
   const _AboutHero({
-    required this.title,
+    required this.isIOS,
     required this.onCheckUpdate,
     required this.onEnterDeveloperMode,
   });
@@ -259,16 +260,25 @@ class _AboutHero extends StatelessWidget {
               ),
               child: Padding(
                 padding: const EdgeInsets.all(_logoInset),
-                child: Image.asset(
-                  'assets/images/icon.png',
-                  width: _logoSize - _logoInset * 2,
-                  height: _logoSize - _logoInset * 2,
-                ),
+                child: isIOS
+                    ? SvgPicture.asset(
+                        'assets/images/icon_ios.svg',
+                        width: _logoSize - _logoInset * 2,
+                        height: _logoSize - _logoInset * 2,
+                      )
+                    : Image.asset(
+                        'assets/images/icon.png',
+                        width: _logoSize - _logoInset * 2,
+                        height: _logoSize - _logoInset * 2,
+                      ),
               ),
             ),
           ),
           const SizedBox(height: 20),
-          Text(title, style: AppTextStyle.title2.of(context, emphasized: true)),
+          Text(
+            isIOS ? globalState.packageInfo.appName : appName,
+            style: AppTextStyle.title2.of(context, emphasized: true),
+          ),
           const SizedBox(height: 10),
           Wrap(
             spacing: 8,

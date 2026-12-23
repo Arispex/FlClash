@@ -3,6 +3,7 @@ import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/about.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -36,6 +37,7 @@ void main() {
     await pumpAbout(tester, isIOS: true);
 
     expect(find.text('SwiftFlClash'), findsOneWidget);
+    expect(find.byType(SvgPicture), findsOneWidget);
     expect(find.text('github.com/Arispex/FlClash'), findsOneWidget);
     expect(find.text('github.com/concord-net/FlClash'), findsOneWidget);
     expect(find.text('t.me/+tRYFhVzgj-I5MmU1'), findsOneWidget);
@@ -51,6 +53,7 @@ void main() {
     await pumpAbout(tester, isIOS: false);
 
     expect(find.text('FlClash'), findsOneWidget);
+    expect(find.byType(SvgPicture), findsNothing);
     expect(find.text('github.com/Arispex/FlClash'), findsNothing);
     expect(find.text('t.me/FlClash'), findsOneWidget);
     expect(find.text(currentAppLocalizations.checkUpdate), findsOneWidget);

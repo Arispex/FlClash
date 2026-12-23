@@ -9,7 +9,7 @@
 <g clip-path="url(#card)">
 <rect width="1280" height="500" fill="url(#bg)"/>
 <g stroke="#fff" stroke-opacity=".07" stroke-width="150" stroke-linecap="round"><path d="M560 520 1010 260M820 640 1330 345"/></g>
-<g transform="translate(72 92) scale(.105)" fill="none" stroke="#fff" stroke-width="209" stroke-linecap="round"><path d="M240 428 784 114M380 669 651 512"/><circle cx="519" cy="910" r="104.5" fill="#fff" stroke="none"/></g>
+<g transform="translate(48.7 68.3) scale(0.1537) translate(512 512) scale(.94) rotate(-30) translate(-512 -512)" fill="none" stroke="#fff" stroke-width="136" stroke-linecap="round"><path d="M777 312H417A100 100 0 0 0 417 512H607A100 100 0 0 1 607 712H435"/><circle cx="247" cy="712" r="68" fill="#fff" stroke="none"/></g>
 <text class="w" x="80" y="308" font-size="76" font-weight="700" letter-spacing="-2">SwiftFlClash</text>
 <text class="w" x="84" y="358" font-size="28" font-weight="500" opacity=".92">FlClash, at home on iPhone.</text>
 <rect x="84" y="388" width="104" height="36" rx="18" fill="#fff" fill-opacity=".2"/><text class="w" x="136.0" y="412" font-size="17" font-weight="600" text-anchor="middle">iOS 16+</text>

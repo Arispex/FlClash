@@ -21,6 +21,7 @@ Files only the fork has, which upstream cannot conflict with:
   `test/providers/tab_bar_test.dart`, `test/widgets/app_navigation_dock_test.dart`, `test/views/about_ios_test.dart` and
   `test/l10n/ios_localizations_test.dart`.
 - `lib/common/ios_localizations.dart`: the app's name in its text.
+- `ios/Host/AppIcon.icon` and `assets/images/icon_ios.svg`: the logo.
 
 `concord/` and `plugins/prism_ui` are upstream's submodules, unmodified. Never commit inside them for iOS.
 
@@ -42,7 +43,7 @@ elsewhere, the right column must still hold:
 | `lib/core/api/channels/ffi_channel.dart` | the Core linked into the app opens with `NativeConcordLibrary.linked` |
 | `lib/core/desktop/ipc_auth.dart` | `IpcDialHandshake`, the dialling side |
 | `plugins/native/rust/`, `plugins/setup/setup_hooks/lib/src/target.dart` | what is compiled out for Android is out for iOS too; the iOS targets |
-| `lib/views/about.dart`, `lib/views/tools.dart` | on iOS the title is the bundle's name, SwiftFlClash, the project and Telegram links are the fork's with upstream's project below, and nothing offers an update |
+| `lib/views/about.dart`, `lib/views/tools.dart` | on iOS the title is the bundle's name, SwiftFlClash, the logo is `icon_ios.svg`, the project and Telegram links are the fork's with upstream's project below, and nothing offers an update |
 | `lib/common/app_localizations.dart` | text comes from `localizationsOf`; see The App's Name |
 | `lib/bootstrap.dart` | no update check on iOS: it would announce upstream's releases, which have no iOS build |
 | `.github/ISSUE_TEMPLATE/` | the forms ask about iOS only and link to the fork's Telegram group; keep ours, under upstream's file names, which `issue-gate.test.js` reads |
@@ -161,6 +162,17 @@ A new language needs its class in `localizationsOf`; the test covers every suppo
 
 `appName` stays FlClash. The user agent, which some providers match, the WebDAV folder, and the names of backups and
 logs are built from it, so renaming it would lose old backups. The MITM certificate keeps its name too.
+
+## The Logo
+
+The mark is an S in the manner of upstream's F: one round-ended line at 30°, ending in the dot. The SVGs are the source,
+written by hand; `generate_app_icons.dart` makes upstream's icons and does not touch them. The same path and circle are
+in three places, so a change to the shape goes to all of them:
+
+- `ios/Host/AppIcon.icon/Assets/`: the orange gradient on a white plate, or on a dark one for the dark style, and white on
+  the dark plate for the tinted one. `ictool`, inside Xcode's Icon Composer, renders each style to a PNG.
+- `assets/images/icon_ios.svg`: the mark alone, for the About page.
+- `.github/assets/hero.svg`: the README banner.
 
 ## The Unsigned IPA
 
