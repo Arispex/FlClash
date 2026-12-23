@@ -52,7 +52,7 @@ elsewhere, the right column must still hold:
 | `lib/core/api/channels/ffi_channel.dart` | the Core linked into the app opens with `NativeConcordLibrary.linked` |
 | `lib/core/desktop/ipc_auth.dart` | `IpcDialHandshake`, the dialling side |
 | `plugins/native/rust/`, `plugins/setup/setup_hooks/lib/src/target.dart` | what is compiled out for Android is out for iOS too; the iOS targets |
-| `lib/views/about.dart`, `lib/views/tools.dart` | on iOS the title is the bundle's name, SwiftFlClash, the logo is `icon_ios.svg`, the project and Telegram links are the fork's with upstream's project below, and nothing offers an update |
+| `lib/views/about.dart`, `lib/views/tools.dart` | on iOS the title is the bundle's name, SwiftFlClash, the logo is `icon_ios.svg`, the project and Telegram links are the fork's with upstream's project below, the designers of upstream's icon are left out, and nothing offers an update |
 | `lib/common/mitm_trust.dart`, `lib/views/config/mitm_certificate.dart` | iOS gets `IosMitmTrustStore`, its own tip, and no remove button |
 | `lib/common/app_localizations.dart` | text comes from `localizationsOf`; see The App's Name |
 | `lib/bootstrap.dart` | no update check on iOS: it would announce upstream's releases, which have no iOS build |

@@ -201,7 +201,8 @@ class AboutView extends ConsumerWidget {
           generateSection(
             title: appLocalizations.otherContributors,
             items: [
-              for (final contributor in _contributors)
+              for (final contributor
+                  in isIOS ? const <Contributor>[] : _contributors)
                 ListItem(
                   leading: Container(
                     width: 40,

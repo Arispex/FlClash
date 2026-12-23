@@ -45,6 +45,7 @@ void main() {
     expect(find.text(currentAppLocalizations.checkUpdate), findsNothing);
     expect(find.text(currentAppLocalizations.autoCheckUpdate), findsNothing);
     expect(find.text(currentAppLocalizations.updateChannel), findsNothing);
+    expect(find.text(currentAppLocalizations.otherContributors), findsNothing);
   });
 
   testWidgets('elsewhere the page stays upstream and offers updates', (
@@ -58,5 +59,9 @@ void main() {
     expect(find.text('t.me/FlClash'), findsOneWidget);
     expect(find.text(currentAppLocalizations.checkUpdate), findsOneWidget);
     expect(find.text(currentAppLocalizations.autoCheckUpdate), findsOneWidget);
+    expect(
+      find.text(currentAppLocalizations.otherContributors),
+      findsOneWidget,
+    );
   });
 }
