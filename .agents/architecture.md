@@ -507,6 +507,11 @@ With the VPN off, the app runs the Core inside its own process (`ios/Host/CorePl
   physical network and follows it when it changes.
 - **Network changes:** another interface, or gateways that share none with the last ones, closes the open connections;
   any other path update and a wake only reset the resolvers.
+- **IPv6:** the tunnel offers IPv6 only while the physical network routes it, and follows a change of network
+  (`Uplink`). Offered on a Wi-Fi with only local `fd` addresses, it had apps try IPv6 first, and some never fell back:
+  with the profile's `ipv6` on the Core found no route, and with it off it refused. Where the network does route IPv6
+  the tunnel always takes it, since iOS would send it around the tunnel otherwise. So a target with only an IPv6
+  address cannot be reached through a node from a network without IPv6.
 - **Memory:** the system kills the extension at 50 MiB, and the status then falls to disconnected. Loading a text rule
   set is the peak, not holding it: measured on a phone, 300,000 domains in one file loaded and settled under 9 MiB, and
   500,000 were killed while loading.

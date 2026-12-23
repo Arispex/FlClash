@@ -16,6 +16,8 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     private var sampler: DispatchSourceTimer?
     private var monitor: NWPathMonitor?
     private var lastUplink: Uplink?
+    private var declaresIPv6 = false
+    private var settingsUpdate: Task<Void, Never>?
     private var resolver: SystemResolver?
     private var session: [String: Any] = [:]
     private var encodedOptions: String?
@@ -74,10 +76,11 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         let applied = try await core.call("config.apply", ["source": ["replay": [:] as [String: Any]]], timeout: 45)
         try await core.call("engine.start")
         let options = try readOptions()
-        try await setTunnelNetworkSettings(networkSettings(options))
+        declaresIPv6 = await Uplink.current()?.routesIPv6 ?? false
+        try await setTunnelNetworkSettings(networkSettings(options, ipv6: declaresIPv6))
         try await startTun(options)
         try listen(digest: applied["digest"] as? String)
-        startMonitor()
+        startMonitor(options)
     }
 
     private func readOptions() throws -> TunnelOptions {
@@ -143,7 +146,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         if #available(iOS 18.0, *) { ControlCenter.shared.reloadAllControls() }
     }
 
-    private func networkSettings(_ options: TunnelOptions) -> NEPacketTunnelNetworkSettings {
+    private func networkSettings(_ options: TunnelOptions, ipv6: Bool) -> NEPacketTunnelNetworkSettings {
         let settings = NEPacketTunnelNetworkSettings(tunnelRemoteAddress: "127.0.0.1")
         settings.mtu = NSNumber(value: options.mtu)
         let v4 = NEIPv4Settings(addresses: ["198.18.0.1"], subnetMasks: ["255.255.255.252"])
@@ -151,10 +154,12 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         v4.includedRoutes = Self.v4Routes(options.includedRoutes + ["198.18.0.0/30"])
         v4.excludedRoutes = Self.v4Routes(options.excludedRoutes)
         settings.ipv4Settings = v4
-        let v6 = NEIPv6Settings(addresses: ["fdfe:dcba:9876::1"], networkPrefixLengths: [126])
-        v6.includedRoutes = Self.v6Routes(options.includedRoutes + ["fdfe:dcba:9876::/126"])
-        v6.excludedRoutes = Self.v6Routes(options.excludedRoutes)
-        settings.ipv6Settings = v6
+        if ipv6 {
+            let v6 = NEIPv6Settings(addresses: ["fdfe:dcba:9876::1"], networkPrefixLengths: [126])
+            v6.includedRoutes = Self.v6Routes(options.includedRoutes + ["fdfe:dcba:9876::/126"])
+            v6.excludedRoutes = Self.v6Routes(options.excludedRoutes)
+            settings.ipv6Settings = v6
+        }
         let dns = NEDNSSettings(servers: ["198.18.0.2"])
         dns.matchDomains = [""]
         settings.dnsSettings = dns
@@ -211,11 +216,12 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         sampler = timer
     }
 
-    private func startMonitor() {
-        let monitor = NWPathMonitor(prohibitedInterfaceTypes: [.other, .loopback])
+    private func startMonitor(_ options: TunnelOptions) {
+        let monitor = Uplink.monitor()
         monitor.pathUpdateHandler = { [weak self] path in
             guard let self, let network = Uplink(path) else { return }
             defer { self.lastUplink = network }
+            self.declare(ipv6: network.routesIPv6, options)
             guard let last = self.lastUplink else { return }
             let moved = network.replaces(last)
             self.log.notice("network \(last.name, privacy: .public) -> \(network.name, privacy: .public), moved \(moved)")
@@ -225,6 +231,21 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         self.monitor = monitor
     }
 
+    /// Apps try IPv6 wherever the tunnel offers it, and some never fall back to IPv4.
+    private func declare(ipv6: Bool, _ options: TunnelOptions) {
+        guard ipv6 != declaresIPv6 else { return }
+        declaresIPv6 = ipv6
+        settingsUpdate = Task { [previous = settingsUpdate] in
+            await previous?.value
+            do {
+                try await setTunnelNetworkSettings(networkSettings(options, ipv6: ipv6))
+                log.notice("IPv6 \(ipv6 ? "on" : "off", privacy: .public)")
+            } catch {
+                log.error("network settings: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+
     /// Only another network strands the open connections; otherwise they are the Core's to judge.
     private func updateNetwork(moved: Bool) {
         Task {
@@ -232,21 +253,5 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
                 log.error("network.update: \(error.localizedDescription, privacy: .public)")
             }
         }
-    }
-}
-
-private struct Uplink {
-    let name: String
-    let gateways: Set<String>
-
-    init?(_ path: Network.NWPath) {
-        guard path.status == .satisfied, let interface = path.availableInterfaces.first else { return nil }
-        name = interface.name
-        gateways = Set(path.gateways.map { "\($0)" })
-    }
-
-    /// Two Wi-Fi networks share an interface, and one network's gateways may arrive one by one.
-    func replaces(_ last: Uplink) -> Bool {
-        name != last.name || (!gateways.isEmpty && !last.gateways.isEmpty && gateways.isDisjoint(with: last.gateways))
     }
 }
