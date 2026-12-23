@@ -223,7 +223,7 @@ stay in QuickJS: they run in the app.
   web process when it grows too large; the next script opens another.
 - Bodies cross in pieces of 512 KiB, each asked for once the last has arrived. Whole ones left copies on their way in
   the tunnel: with six clients loading bodies of up to 6 MB in the simulator, QuickJS peaked at 99 MiB, whole bodies at
-  75 to 84 and pieces at 60 to 64. The bodies are what is left, so the watchdog still stops scripts from 44 MiB.
+  75 to 84 and pieces at 60 to 64. The bodies are what is left, so the watchdog still stops scripts from 46 MiB.
 - The web view itself takes about 3 MiB of the tunnel, measured on a phone.
 - Upstream's own script tests can run against it on a Mac: build the copied crate's tests with `ScriptHost.swift`
   linked in and the run loop on the main thread. All pass but those of QuickJS's memory limit and thread.
