@@ -68,7 +68,9 @@ if cmp -s "$manager" "$patched"; then
   echo "$manager no longer has the line this build changes" >&2
   exit 1
 fi
-echo "{\"Replace\": {\"$manager\": \"$patched\"}}" > "$out/overlay.json"
+runtime=concord/crates/tsnet/go/ios_runtime.go
+echo "{\"Replace\": {\"$manager\": \"$patched\", \"$PWD/$runtime\": \"$PWD/ios/Core/tsnet_runtime.go\"}}" \
+  > "$out/overlay.json"
 (
   cd concord/crates/tsnet/go
   want=$(sed -n 's/^toolchain //p' go.mod)

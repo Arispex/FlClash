@@ -27,7 +27,7 @@ Files only the fork has, which upstream cannot conflict with:
 - `lib/common/ios_localizations.dart`: the app's name in its text, and how to install the MITM certificate.
 - `lib/common/ios_certificate.dart`: the MITM certificate's trust and install.
 - `ios/Host/AppIcon.icon` and `assets/images/icon_ios.svg`: the logo.
-- `ios/Core/ConcordTsnet-Info.plist`: the Tailscale framework's; see Tailscale.
+- `ios/Core/ConcordTsnet-Info.plist` and `ios/Core/tsnet_runtime.go`: the Tailscale framework's; see Tailscale.
 
 `concord/` and `plugins/prism_ui` are upstream's submodules, unmodified. Never commit inside them for iOS.
 
@@ -214,8 +214,11 @@ upstream's sources, and the pages and settings are upstream's.
   code refuses MagicDNS when it cannot read the system's resolvers; other platforms go on without them. A node that
   started signed in then worked but stayed on Connecting, with no subnet routes or exit node. The build stops when
   the line has changed: read the new code, then fix the replacement or drop it.
-- On a phone it held about 12 MiB of the tunnel's 26 MiB at idle, where the system kills the tunnel at 50 MiB. MITM stops
-  before that; see Memory watchdog in `architecture.md`. The simulator has no limit and no VPN: there it was checked in
+- The same overlay adds `ios/Core/tsnet_runtime.go`, which has Go collect at 25% growth and run on two threads. Measured
+  in the simulator with six threads as the start, without a relay: idle went from 9.6 to 7.4 MiB, and 13.3 to 10.3 after
+  traffic, for no more CPU. A `GOMEMLIMIT` of 10 MiB saved about 1 MiB more and took 2.5 times the CPU.
+- Before that, on a phone, it held about 12 MiB of the tunnel's 26 MiB at idle, where the system kills the tunnel at
+  50 MiB. MITM stops before that; see Memory watchdog in `architecture.md`. The simulator has no limit and no VPN: there it was checked in
   a stand-in process, against a local control server.
 - What upstream leaves out on every platform is in `concord/docs/compatibility.md`, ping into the tailnet for one.
 
