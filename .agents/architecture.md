@@ -524,8 +524,8 @@ With the VPN off, the app runs the Core inside its own process (`ios/Host/CorePl
   free its caches. In the simulator one warning at 20 MiB left 18% of 50 s of responses rewritten; now all are.
 - **Options:** MTU, congestion control and routes come with the VPN configuration and are read once, at the start; see
   Settings on iOS in `ios-fork.md`.
-- **MITM:** the library is `ios/Core/`, a wrapper that turns MITM and scripts on over upstream's; `ios-fork.md` has why
-  and how.
+- **MITM:** the library is `ios/Core/`, a wrapper that turns MITM and scripts on over upstream's. Module scripts run in a
+  web view, outside the tunnel's memory; `ios-fork.md` has why and how.
 - **Tailscale:** its library is a framework in the app, which the tunnel's Core loads; see Tailscale in `ios-fork.md`.
 
 ### iOS Tab Bar

@@ -21,6 +21,16 @@ uint64_t concord_adopt_fd(int32_t fd);
 int32_t concord_listen(const char *path, const char *token);
 void concord_listen_stop(void);
 
+// Module scripts in the host's web view: ios/Core/web_script.rs.
+void flc_script_host(void (*start)(uint64_t run), void (*stop)(uint64_t run));
+typedef void (*FlcScriptAnswer)(void *context, uint16_t status, const uint8_t *head, size_t head_len,
+                                const uint8_t *body, size_t body_len);
+/// Answers once, before it returns or later on another thread.
+void flc_script_call(const char *op, uint64_t run, const uint8_t *data, size_t len, void *context,
+                     FlcScriptAnswer answer);
+/// Ends the runs under way: the web view is gone.
+void flc_script_lost(void);
+
 /// The system resolvers as comma-separated `host:port`; returns how many.
 int32_t flc_system_dns(char *buffer, size_t capacity);
 /// This process's utun descriptor, still the system's to close, or -1.

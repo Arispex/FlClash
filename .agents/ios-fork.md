@@ -82,7 +82,8 @@ and cancels the one still running.
    may carry a private toolchain in a git-ignored directory; use that one, and install nothing globally unless told to.
 4. If the `concord` pointer moved, compare `ios/Shared/Concord.h` with `bins/ios/src/abi.rs` and `crates/ffi/src` inside
    it. The header is written by hand, so a changed signature or struct still links, and then corrupts memory. Compare
-   `ios/Core/lib.rs` with `bins/ios/src/lib.rs` and `core.rs` as well; see MITM and Scripts.
+   `ios/Core/lib.rs` with `bins/ios/src/lib.rs` and `core.rs` as well, and `script_worker.js` with
+   `crates/mitm/src/quickjs`; see MITM and Scripts.
 5. `flutter pub get`, then the code generation in `commands.md`. Drop a generated file whose only change is a hash of
    code the merge did not touch.
 6. Look for what upstream added without iOS in mind. None of it conflicts:
@@ -187,10 +188,12 @@ for them yet. The fork turns both on without touching `concord/`:
   file, or a method of `Core` that `abi.rs` calls, which upstream adds there fails the build until the wrapper has it.
 - `tool/ios_core_manifest.py` writes the crate's manifest into `build/concord/app/` from `concord/Cargo.toml` and
   `bins/ios/Cargo.toml`, with upstream's lock file, so versions, patches and profiles follow the submodule. It adds
-  `script`, and generated bindings for `rquickjs`, which ships none for iOS.
+  `script`, and generated bindings for `rquickjs`, which ships none for iOS. The crates come from
+  `build/concord/app/concord/`, links to the submodule's files but for the two that Scripts in a Web View changes.
 - MITM runs with the Core's default limits, by the user's decision: the fork reproduces upstream and adds no limits of
   its own. The system kills the packet tunnel at 50 MiB, and with these defaults a few 5 MB responses took the Core past
   140 MiB on a Mac. If the VPN keeps dropping in daily use, `06e1b2c1` has a smaller set in `lib/common/recipe.dart`.
+  Scripts no longer take part in that; see below.
 - The certificate goes through Safari, which `CertificateInstaller.swift` serves it to on the loopback. A Dart server
   stopped answering in the simulator once Safari was in front. The user installs the profile and turns on trust in
   Settings; no API does either. `certificateTrust` checks a leaf the Core signed: with the profile installed it passes
@@ -198,6 +201,32 @@ for them yet. The fork turns both on without touching `concord/`:
 - `CONCORD_PRODUCT_NAME` in `tool/build_ios_core.sh` names the certificate. One made before it was set says Concord.
 
 If upstream turns either on for iOS itself, drop the wrapper and build `-p concord-ios` again.
+
+### Scripts in a Web View
+
+A script takes many times the body it reads, and QuickJS takes it from the tunnel's 50 MiB. On iOS every kind of module
+script runs in a `WKWebView` the tunnel opens with the first one, whose process has a limit of its own. Profile scripts
+stay in QuickJS: they run in the app.
+
+- `ios/Shared/ScriptHost.swift` owns the web view and answers its `swiftflclash://` requests from the Core.
+  `ios/Core/script_page.html` starts a worker for each run and ends it when the run does, which stops an endless loop.
+  `script_worker.js` stands in for the native half of upstream's `prelude.js` and `quantumult.js`, which run unchanged,
+  and takes the rest of the web away: a script reaches the network through `$httpClient` and the Core's rules alone.
+- `ios/Core/web_script.rs` is the Core's end. `tool/ios_core_manifest.py` makes it a child module of a copy of
+  `quickjs/run.rs` and changes three places there and in `quickjs/mod.rs`. The build stops when upstream has changed one
+  of them: read the new code, then fix the replacement.
+- When upstream changes `quickjs/`, compare the natives `install` sets in `run.rs`, its limits and its messages with
+  `script_worker.js`.
+- A script upstream's engine refuses at load is still refused: it compiles each one, then keeps the source. A script
+  that finds no web view within 3 s, or loses it before it starts, runs in QuickJS; one that loses it later fails.
+- `script-memory` and the memory share of a slot no longer bound a script. Its timeout does, and the system ends the
+  web process when it grows too large; the next script opens another.
+- Bodies cross in pieces of 512 KiB, each asked for once the last has arrived. Whole ones left copies on their way in
+  the tunnel: with six clients loading bodies of up to 6 MB in the simulator, QuickJS peaked at 99 MiB, whole bodies at
+  75 to 84 and pieces at 60 to 64. The bodies are what is left, so the watchdog still stops scripts from 44 MiB.
+- The web view itself takes about 3 MiB of the tunnel, measured on a phone.
+- Upstream's own script tests can run against it on a Mac: build the copied crate's tests with `ScriptHost.swift`
+  linked in and the run loop on the main thread. All pass but those of QuickJS's memory limit and thread.
 
 ## Tailscale
 

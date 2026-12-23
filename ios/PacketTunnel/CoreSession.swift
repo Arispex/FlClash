@@ -15,6 +15,7 @@ final class CoreSession: @unchecked Sendable {
     func open() throws {
         var options = ConcordIosOptions(
             worker_threads: 0, memory_limit: Self.memoryLimit, memory_safety_margin: Self.memoryMargin)
+        ScriptHost.install()
         guard concord_start(&options) == 0 else { throw CoreError("the core did not start") }
         let context = Unmanaged.passRetained(self).toOpaque()
         let opened = concord_open_callback({ context, data, len in

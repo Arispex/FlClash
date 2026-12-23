@@ -1,0 +1,18 @@
+<!doctype html>
+<title>scripts</title>
+<script>
+  const workers = new Map();
+  const stop = (run) => {
+    workers.get(run)?.terminate();
+    workers.delete(run);
+  };
+  const start = (run) => {
+    const worker = new Worker('/worker', { name: run });
+    worker.onmessage = () => stop(run);
+    worker.onerror = (event) => {
+      fetch(`/fail/${run}`, { method: 'POST', body: event.message || 'the script did not start' });
+      stop(run);
+    };
+    workers.set(run, worker);
+  };
+</script>
