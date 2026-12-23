@@ -1,6 +1,7 @@
 import Foundation
 import Network
 import NetworkExtension
+import WidgetKit
 import os
 
 final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
@@ -22,6 +23,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     override func startTunnel(options: [String: NSObject]? = nil) async throws {
         do {
             try await boot()
+            reloadControl()
             log.notice("tunnel up, footprint \(flc_footprint())")
         } catch {
             log.error("start failed: \(error.localizedDescription, privacy: .public)")
@@ -133,6 +135,12 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         resolver?.stop()
         pressure?.cancel()
         sampler?.cancel()
+        reloadControl()
+    }
+
+    /// The app may not be running to do it.
+    private func reloadControl() {
+        if #available(iOS 18.0, *) { ControlCenter.shared.reloadAllControls() }
     }
 
     private func networkSettings(_ options: TunnelOptions) -> NEPacketTunnelNetworkSettings {

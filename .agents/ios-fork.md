@@ -11,8 +11,8 @@ reach it. Do not refactor, reformat or fix upstream code here along the way.
 
 Files only the fork has, which upstream cannot conflict with:
 
-- `ios/`: the app, the packet tunnel extension, the Xcode project, and in `ios/Core/` the library both link; see MITM and
-  Scripts.
+- `ios/`: the app, the packet tunnel extension, the Control Center toggle, the Xcode project, and in `ios/Core/` the
+  library the first two link; see MITM and Scripts, and The Control Center Toggle.
 - `lib/core/ios/`: the Core backend that moves between the app and the extension.
 - `lib/providers/ios_tunnel.dart` and `lib/manager/ios_tunnel_manager.dart`: what the tunnel starts with, and the
   restart offered when that changes; see Settings on iOS.
@@ -240,12 +240,15 @@ logs are built from it, so renaming it would lose old backups. An exported MITM 
 
 The mark is an S in the manner of upstream's F: one round-ended line at 30°, ending in the dot. The SVGs are the source,
 written by hand; `generate_app_icons.dart` makes upstream's icons and does not touch them. The same path and circle are
-in three places, so a change to the shape goes to all of them:
+in four places, so a change to the shape goes to all of them:
 
 - `ios/Host/AppIcon.icon/Assets/`: the orange gradient on a white plate, or on a dark one for the dark style, and white on
   the dark plate for the tinted one. `ictool`, inside Xcode's Icon Composer, renders each style to a PNG.
 - `assets/images/icon_ios.svg`: the mark alone, for the About page.
 - `.github/assets/hero.svg`: the README banner.
+- `ios/Controls/Assets.xcassets/Logo.symbolset/logo.svg`: the toggle's symbol. A symbol takes no strokes, so there the
+  line is its outline, once each for the weights Ultralight, Regular and Black. With one weight alone, Control Center
+  finds no image and leaves the button blank.
 
 ## The Unsigned IPA
 
@@ -256,7 +259,21 @@ in three places, so a change to the shape goes to all of them:
   own: an SDK older than iOS 27 may lay the tab bar out differently on iPhone Duo. Move both together.
 - The signer chooses the App Group, and signing tools leave the `AppGroup` key of `Info.plist` alone. So `Shared.swift`
   falls back to the groups of the embedded profile, in the app and in the extension alike.
-- The app starts the extension as its own bundle ID plus `.tunnel`.
+- The app starts the tunnel as its own bundle ID plus `.tunnel`. The toggle is `.widget`, and the app works without it.
+
+## The Control Center Toggle
+
+`ios/Controls/` is a widget extension with one control, for iOS 18 and later; the app still runs on iOS 16. It stands in
+for the Android tile and carries its own strings, in the app's languages.
+
+- It starts and stops the VPN configuration the app saved, without the app or the Core, as the system's own switch does.
+  It cannot make the first one: the system asks for consent to that in the app.
+- `SetVPNIntent` waits until the tunnel is up, so one that fails to start turns the toggle back off. It is kept out of
+  Shortcuts, by the user's decision to add the toggle alone.
+- A control shows its last value until told to reload. The tunnel does it as it starts and stops, since the app may not
+  run, and the app does when the status changes, which covers a tunnel the system killed. WidgetKit costs the tunnel
+  about 1.4 MiB, measured in the simulator.
+- The simulator draws the control, after some seconds, but has no VPN to switch. Try that on a phone.
 
 ## Known Limits
 

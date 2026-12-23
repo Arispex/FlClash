@@ -1,6 +1,7 @@
 import Flutter
 import Network
 import NetworkExtension
+import WidgetKit
 
 /// What lib/core/ios/tunnel.dart calls: the Core in this process and the packet tunnel's lifecycle.
 @MainActor
@@ -95,6 +96,7 @@ final class CorePlugin {
         channel.invokeMethod("status", arguments: [
             "status": Self.name(status), "error": error?.localizedDescription ?? NSNull(),
         ])
+        if #available(iOS 18.0, *) { ControlCenter.shared.reloadAllControls() }
     }
 
     private func loaded() async throws -> NETunnelProviderManager? {

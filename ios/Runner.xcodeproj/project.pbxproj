@@ -17,6 +17,7 @@
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		F1C1A5000000000000000003 /* PacketTunnel.appex in Embed Extensions */ = {isa = PBXBuildFile; fileRef = F1C1A5000000000000000002 /* PacketTunnel.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		F1C1A5000000000000000012 /* ConcordTsnet.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = F1C1A5000000000000000011 /* ConcordTsnet.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		F1C1A5000000000000000022 /* Controls.appex in Embed Extensions */ = {isa = PBXBuildFile; fileRef = F1C1A5000000000000000021 /* Controls.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -26,6 +27,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = F1C1A5000000000000000001;
 			remoteInfo = PacketTunnel;
+		};
+		F1C1A5000000000000000023 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F1C1A5000000000000000020;
+			remoteInfo = Controls;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -48,6 +56,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				F1C1A5000000000000000003 /* PacketTunnel.appex in Embed Extensions */,
+				F1C1A5000000000000000022 /* Controls.appex in Embed Extensions */,
 			);
 			name = "Embed Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -73,12 +82,14 @@
 		F1C1A5000000000000000002 /* PacketTunnel.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PacketTunnel.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		F1C1A5000000000000000010 /* App.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = App.xcconfig; path = Config/App.xcconfig; sourceTree = "<group>"; };
 		F1C1A5000000000000000011 /* ConcordTsnet.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ConcordTsnet.framework; path = "../build/concord/$(PLATFORM_NAME)/ConcordTsnet.framework"; sourceTree = "<group>"; };
+		F1C1A5000000000000000021 /* Controls.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Controls.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		F1C1A500000000000000000D /* Host */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Host; sourceTree = "<group>"; };
 		F1C1A500000000000000000E /* Shared */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Shared; sourceTree = "<group>"; };
 		F1C1A500000000000000000F /* PacketTunnel */ = {isa = PBXFileSystemSynchronizedRootGroup; path = PacketTunnel; sourceTree = "<group>"; };
+		F1C1A500000000000000002C /* Controls */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Controls; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -91,6 +102,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		F1C1A5000000000000000008 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F1C1A5000000000000000026 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -121,6 +139,7 @@
 				F1C1A500000000000000000D /* Host */,
 				F1C1A500000000000000000E /* Shared */,
 				F1C1A500000000000000000F /* PacketTunnel */,
+				F1C1A500000000000000002C /* Controls */,
 				F1C1A5000000000000000011 /* ConcordTsnet.framework */,
 				97C146EF1CF9000F007C117D /* Products */,
 			);
@@ -131,6 +150,7 @@
 			children = (
 				97C146EE1CF9000F007C117D /* Runner.app */,
 				F1C1A5000000000000000002 /* PacketTunnel.appex */,
+				F1C1A5000000000000000021 /* Controls.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -170,6 +190,7 @@
 			);
 			dependencies = (
 				F1C1A5000000000000000005 /* PBXTargetDependency */,
+				F1C1A5000000000000000024 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				F1C1A500000000000000000D /* Host */,
@@ -201,6 +222,26 @@
 			name = PacketTunnel;
 			productName = PacketTunnel;
 			productReference = F1C1A5000000000000000002 /* PacketTunnel.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		F1C1A5000000000000000020 /* Controls */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F1C1A5000000000000000028 /* Build configuration list for PBXNativeTarget "Controls" */;
+			buildPhases = (
+				F1C1A5000000000000000025 /* Sources */,
+				F1C1A5000000000000000026 /* Frameworks */,
+				F1C1A5000000000000000027 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				F1C1A500000000000000002C /* Controls */,
+			);
+			name = Controls;
+			productName = Controls;
+			productReference = F1C1A5000000000000000021 /* Controls.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
@@ -237,6 +278,7 @@
 			targets = (
 				97C146ED1CF9000F007C117D /* Runner */,
 				F1C1A5000000000000000001 /* PacketTunnel */,
+				F1C1A5000000000000000020 /* Controls */,
 			);
 		};
 /* End PBXProject section */
@@ -250,6 +292,13 @@
 				3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */,
 				97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */,
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F1C1A5000000000000000027 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -307,6 +356,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F1C1A5000000000000000025 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -314,6 +370,11 @@
 			isa = PBXTargetDependency;
 			target = F1C1A5000000000000000001 /* PacketTunnel */;
 			targetProxy = F1C1A5000000000000000004 /* PBXContainerItemProxy */;
+		};
+		F1C1A5000000000000000024 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F1C1A5000000000000000020 /* Controls */;
+			targetProxy = F1C1A5000000000000000023 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -637,6 +698,58 @@
 			};
 			name = Profile;
 		};
+		F1C1A5000000000000000029 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB21CF90195004384FC /* Debug.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/Controls.entitlements;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				INFOPLIST_FILE = "Config/Controls-Info.plist";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).widget";
+				PRODUCT_NAME = Controls;
+				SKIP_INSTALL = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		F1C1A500000000000000002A /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 7AFA3C8E1D35360C0083082E /* Release.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/Controls.entitlements;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				INFOPLIST_FILE = "Config/Controls-Info.plist";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).widget";
+				PRODUCT_NAME = Controls;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		F1C1A500000000000000002B /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 7AFA3C8E1D35360C0083082E /* Release.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/Controls.entitlements;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				INFOPLIST_FILE = "Config/Controls-Info.plist";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).widget";
+				PRODUCT_NAME = Controls;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Profile;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -666,6 +779,16 @@
 				F1C1A500000000000000000A /* Debug */,
 				F1C1A500000000000000000B /* Release */,
 				F1C1A500000000000000000C /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F1C1A5000000000000000028 /* Build configuration list for PBXNativeTarget "Controls" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F1C1A5000000000000000029 /* Debug */,
+				F1C1A500000000000000002A /* Release */,
+				F1C1A500000000000000002B /* Profile */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
