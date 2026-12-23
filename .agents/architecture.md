@@ -511,13 +511,16 @@ With the VPN off, the app runs the Core inside its own process (`ios/Host/CorePl
   set is the peak, not holding it: measured on a phone, 300,000 domains in one file loaded and settled under 9 MiB, and
   500,000 were killed while loading.
 - **Memory watchdog:** the Core samples the whole process and acts before the system does. In the tunnel it sheds
-  caches and stops MITM scripts and body rewrites from 40 MiB, and at 45 MiB, or sooner when use climbs fast, relays
-  what MITM would decrypt, closes every connection and logs `[OOM] memory watchdog triggered`. Below 40 MiB all of it
+  caches and stops MITM scripts and body rewrites from 44 MiB, and at 47 MiB, or sooner when use climbs fast, relays
+  what MITM would decrypt, closes every connection and logs `[OOM] memory watchdog triggered`. Below 44 MiB all of it
   comes back. It is no hard cap, and it cannot make the Tailscale library give memory back. `CoreSession` sets it
-  through `ConcordIosOptions`, to the 50 MiB limit and 5 MiB margin sing-box uses in an extension. Upstream's 44 and 6
-  act at 32 and 38 MiB, which Tailscale left too little room under: ads came back while the VPN looked fine.
+  through `ConcordIosOptions`, to the 50 MiB at which the system kills the tunnel and a 3 MiB margin. Upstream's 44 and
+  6 act at 32 and 38 MiB, and sing-box's 5 MiB margin at 40 and 45: a user with Tailscale sat at 36 to 41 MiB, and ads
+  came back while the VPN looked fine. In the simulator, 48 s of small responses from a base of 40 MiB were rewritten
+  17% of the time with the line at 40 MiB and always at 44; from 45 MiB, lines at 46 and 48 went past 50 and 44 did not.
+  No line stops responses of about 3 MB, which went past 50 MiB at each; a `max-body-size` of 2 MiB did.
 - **System memory warnings:** they can come from other apps, and the Core holds a level it is told for 60 s, with MITM
-  off. So the tunnel passes one on only from 40 MiB of its own, where the watchdog arms, and below that has the Core
+  off. So the tunnel passes one on only from 44 MiB of its own, where the watchdog arms, and below that has the Core
   free its caches. In the simulator one warning at 20 MiB left 18% of 50 s of responses rewritten; now all are.
 - **Options:** MTU, congestion control and routes come with the VPN configuration and are read once, at the start; see
   Settings on iOS in `ios-fork.md`.

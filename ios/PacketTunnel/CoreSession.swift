@@ -3,7 +3,7 @@ import Foundation
 /// One JSON-RPC session with the Core in this process.
 final class CoreSession: @unchecked Sendable {
     private static let memoryLimit: UInt64 = 50 << 20
-    private static let memoryMargin: UInt64 = 5 << 20
+    private static let memoryMargin: UInt64 = 3 << 20
     /// Where the Core's own watchdog starts to hold MITM back.
     static let memoryArmed = memoryLimit - 2 * memoryMargin
 
