@@ -141,9 +141,7 @@ class SetupAction extends _$SetupAction
             await ref.read(iosTunnelOptionsProvider.future),
           )
         : await core.stopTunnel();
-    if (move != null) {
-      await _follow(move);
-    }
+    if (move != null) await _follow(move);
   }
 
   Future<void> _send(
@@ -175,7 +173,8 @@ class SetupAction extends _$SetupAction
       } else if (!run.running) {
         run.phase = DispatchPhase.stopped;
       }
-      _confirm(listen ? clock.now() : null, show: wanted());
+      final since = listen ? await _core.iosCore?.runningSince() : null;
+      _confirm(listen ? since ?? clock.now() : null, show: wanted());
     });
     // Never splits an apply between the two iOS Cores; a preload is part of one.
     if (_core.iosCore != null && !preload) return _setupScheduler.run(deliver);
