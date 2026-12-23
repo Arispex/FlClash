@@ -166,7 +166,8 @@ Upstream's iOS library has neither: `HostProfile::ios()` sets `mitm: false`, and
   140 MiB on a Mac. If the VPN keeps dropping in daily use, `06e1b2c1` has a smaller set in `lib/common/recipe.dart`.
 - The certificate goes through Safari, which `CertificateInstaller.swift` serves it to on the loopback. A Dart server
   stopped answering in the simulator once Safari was in front. The user installs the profile and turns on trust in
-  Settings; no API does either. `trusts` asks the system about a leaf the Core signed, so it is true only after both.
+  Settings; no API does either. `certificateTrust` checks a leaf the Core signed: with the profile installed it passes
+  the basic policy, and the SSL one only once trust is on too.
 - `CONCORD_PRODUCT_NAME` in `tool/build_ios_core.sh` names the certificate. One made before it was set says Concord.
 
 If upstream turns either on for iOS itself, drop the wrapper and build `-p concord-ios` again.

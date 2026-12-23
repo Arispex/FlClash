@@ -30,7 +30,7 @@ final class CorePlugin {
         case "startCore": try startCore()
         case "systemDns": return Shared.systemDNS()
         case "watch": watch()
-        case "trusts": return try await trusts(arguments)
+        case "certificateTrust": return try await certificateTrust(arguments)
         case "installCertificate":
             guard let certificate = arguments as? FlutterStandardTypedData else { throw CoreError("no certificate") }
             try await installer.open(certificate.data)
@@ -43,19 +43,25 @@ final class CorePlugin {
         return nil
     }
 
-    private func trusts(_ arguments: Any?) async throws -> Bool {
+    /// The name of a Dart `MitmTrust`. An installed root passes the basic policy at once, and the SSL one only
+    /// after the user turns on full trust.
+    private func certificateTrust(_ arguments: Any?) async throws -> String {
         guard let map = arguments as? [String: Any], let host = map["host"] as? String,
               let leaf = map["leaf"] as? FlutterStandardTypedData, let ca = map["ca"] as? FlutterStandardTypedData
-        else { throw CoreError("trusts: bad arguments") }
+        else { throw CoreError("certificateTrust: bad arguments") }
         let chain = [leaf.data, ca.data]
         return try await Task.detached {
             let certificates = chain.compactMap { SecCertificateCreateWithData(nil, $0 as CFData) }
             guard certificates.count == chain.count else { throw CoreError("the certificate cannot be read") }
-            var trust: SecTrust?
-            let policy = SecPolicyCreateSSL(true, host as CFString)
-            guard SecTrustCreateWithCertificates(certificates as CFArray, policy, &trust) == errSecSuccess, let trust
-            else { throw CoreError("the certificate cannot be checked") }
-            return SecTrustEvaluateWithError(trust, nil)
+            func passes(_ policy: SecPolicy) throws -> Bool {
+                var trust: SecTrust?
+                guard SecTrustCreateWithCertificates(certificates as CFArray, policy, &trust) == errSecSuccess,
+                      let trust
+                else { throw CoreError("the certificate cannot be checked") }
+                return SecTrustEvaluateWithError(trust, nil)
+            }
+            if try passes(SecPolicyCreateSSL(true, host as CFString)) { return "ready" }
+            return try passes(SecPolicyCreateBasicX509()) ? "untrusted" : "notInstalled"
         }.value
     }
 

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fl_clash/common/ios_localizations.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -76,16 +77,20 @@ void main() {
     });
   }
 
-  test('every language says how to install and remove the certificate', () {
-    final tips = {
-      for (final locale in AppLocalizations.supportedLocales)
-        for (final trusted in [false, true])
-          iosCertificateTip(
-            localizationsOf(locale, isIOS: true),
-            trusted: trusted,
-          ),
-    };
+  test(
+    'every language says how to install, trust and remove the certificate',
+    () {
+      final tips = {
+        for (final locale in AppLocalizations.supportedLocales)
+          for (final trust in [
+            MitmTrust.notInstalled,
+            MitmTrust.untrusted,
+            MitmTrust.ready,
+          ])
+            iosCertificateTip(localizationsOf(locale, isIOS: true), trust),
+      };
 
-    expect(tips, hasLength(AppLocalizations.supportedLocales.length * 2));
-  });
+      expect(tips, hasLength(AppLocalizations.supportedLocales.length * 3));
+    },
+  );
 }

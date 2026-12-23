@@ -154,10 +154,7 @@ class _MitmCertificateSheetState extends ConsumerState<MitmCertificateSheet>
       return appLocalizations.mitmCertificateExportTip;
     }
     if (system.isIOS) {
-      return iosCertificateTip(
-        appLocalizations,
-        trusted: check?.trust == MitmTrust.ready,
-      );
+      return iosCertificateTip(appLocalizations, check?.trust);
     }
     if (isAndroid) {
       return check?.systemStore == true
@@ -438,6 +435,8 @@ class _MitmCertificateSheetState extends ConsumerState<MitmCertificateSheet>
     final appLocalizations = context.appLocalizations;
     final danger = TextStyle(color: context.colorScheme.error);
     final installable = switch (trust.value) {
+      // Installing again would not turn on the trust iOS leaves to Settings.
+      MitmTrustCheck(trust: MitmTrust.untrusted) when system.isIOS => false,
       MitmTrustCheck(trust: MitmTrust.notInstalled || MitmTrust.untrusted) =>
         canTrust,
       MitmTrustCheck(

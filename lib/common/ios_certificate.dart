@@ -19,14 +19,12 @@ class IosMitmTrustStore implements MitmTrustStore {
     MitmCertificate ca,
     Future<String> Function() issueLeaf,
   ) async {
-    final trusted = await _channel.invokeMethod<bool>('trusts', {
+    final trust = await _channel.invokeMethod<String>('certificateTrust', {
       'host': mitmCheckHost,
       'leaf': Uint8List.fromList(_firstDer(await issueLeaf())),
       'ca': Uint8List.fromList(mitmCertificateDer(ca)),
     });
-    return MitmTrustCheck(
-      trusted == true ? MitmTrust.ready : MitmTrust.notInstalled,
-    );
+    return MitmTrustCheck(MitmTrust.values.byName(trust!));
   }
 
   static List<int> _firstDer(String pem) {
