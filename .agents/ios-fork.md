@@ -229,9 +229,10 @@ that upstream did the same: read its new code, then bring the patch up to date, 
 | `10-fields-and-patterns` | quotes and regular expressions as the four apps read them | the same |
 | `11-loon-lines` to `14-surge-lines` | the lines of one format each; `14` has the rules all share | the same |
 | `15-refused-entries` | a module's DNS or host entry the profile refuses, or a `GEOSITE` category the data lacks, goes alone | the same |
+| `16-inline-script-check` | `mitm.readModule` finds the scripts a module carries inline | its `issues` stay empty for such a module |
 
 To change one: make a repository of `build/concord/app/concord/crates` outside this one, commit it, edit, then write the
-difference over the patch. `05` to `15` build on each other, so the ones after it may need new context. Unit tests
+difference over the patch. `05` to `16` build on each other, so the ones after it may need new context. Unit tests
 stay out of the patches: upstream's own fail where a patch changes what they pin.
 
 To drop one, delete its file, its row and its text here, then build and check again.
@@ -275,6 +276,8 @@ for accepts and upstream ignored or ran otherwise.
   rules, refuses the whole profile and then every connection. A profile's own rule is still refused so, and so is a
   module's when the apply itself has to download the file. To check: a module with `GEOSITE,no-such-code,REJECT`
   applies, and `mitm.moduleStatus` lists the line under `refusedRules`.
+- An inline script stays in memory and is never a file. Upstream's check looks for the file all the same, so the module
+  page marked each such script `no such file or directory` while it ran; `16` is for this.
 - An app's own quirk stays with its format. An empty body goes past a Quantumult X script only, and a bare
   `hostname` covers the ports its rules name only there.
 - jq follows jq 1.8: an edit through `null` makes the path, and `del` of several paths takes them from the end.
