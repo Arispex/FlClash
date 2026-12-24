@@ -83,7 +83,8 @@ and cancels the one still running.
 4. If the `concord` pointer moved, compare `ios/Shared/Concord.h` with `bins/ios/src/abi.rs` and `crates/ffi/src` inside
    it. The header is written by hand, so a changed signature or struct still links, and then corrupts memory. Compare
    `ios/Core/lib.rs` with `bins/ios/src/lib.rs` and `core.rs` as well, and `script_worker.js` with
-   `crates/mitm/src/quickjs`; see MITM and Scripts.
+   `crates/mitm/src/quickjs`; see MITM and Scripts. Go through the table in Changes to the Core: a change upstream has
+   made itself is dropped here.
 5. `flutter pub get`, then the code generation in `commands.md`. Drop a generated file whose only change is a hash of
    code the merge did not touch.
 6. Look for what upstream added without iOS in mind. None of it conflicts:
@@ -194,13 +195,8 @@ for them yet. The fork turns both on without touching `concord/`:
 - `tool/ios_core_manifest.py` writes the crate's manifest into `build/concord/app/` from `concord/Cargo.toml` and
   `bins/ios/Cargo.toml`, with upstream's lock file, so versions, patches and profiles follow the submodule. It adds
   `script`, and generated bindings for `rquickjs`, which ships none for iOS. The crates come from
-  `build/concord/app/concord/`, links to the submodule's files but for the two that Scripts in a Web View changes and
-  `mitm/src/engine.rs`, below.
-- A connection to an address goes by the name last resolved to it, and hosts behind one CDN share their addresses:
-  `app.bilibili.com` went by its alias `a.w.bilicdn1.com`, was not on a module's list and passed undecrypted until
-  another lookup replaced the name. The change to `match_tcp` reads the TLS hello of every connection to an address on
-  port 443, and the list is matched to the host in it. To check: resolve a host that is not listed, then ask a listed
-  one at the same address. Drop it once upstream does the same.
+  `build/concord/app/concord/`, links to the submodule's files but for those its `changes` names, listed under
+  Changes to the Core.
 - MITM runs with the Core's default limits, by the user's decision: the fork reproduces upstream and adds no limits of
   its own. The system kills the packet tunnel at 50 MiB, and with these defaults a few 5 MB responses took the Core past
   140 MiB on a Mac. If the VPN keeps dropping in daily use, `06e1b2c1` has a smaller set in `lib/common/recipe.dart`.
@@ -212,6 +208,43 @@ for them yet. The fork turns both on without touching `concord/`:
 - `CONCORD_PRODUCT_NAME` in `tool/build_ios_core.sh` names the certificate. One made before it was set says Concord.
 
 If upstream turns either on for iOS itself, drop the wrapper and build `-p concord-ios` again.
+
+### Changes to the Core
+
+`changes` in `tool/ios_core_manifest.py` holds every change, as pairs of upstream's text and the fork's. The build stops
+when upstream's text is no longer there once. A stop is not proof that upstream did the same: read its new code, then
+fix the pair, or drop the change by the test in the table.
+
+| Change | Files under `crates/` | Drop it when |
+|---|---|---|
+| Scripts in a web view | `mitm/src/quickjs/run.rs`, `mod.rs` | upstream runs scripts outside the tunnel's process |
+| The host in the TLS hello | `mitm/src/engine.rs`, `match_tcp` | upstream finds the listed host by the check below |
+| `PROTOCOL,TLS` and `PROTOCOL,HTTP` | the rest of `engine.rs`, and every other file | upstream reads both by the check below |
+
+To drop one, delete its pairs, its row and its text here, then `rm -rf build/concord/app/concord`, whose changed copies
+the next build would stop at, and build and check again. The pairs of a file apply in order, so look at the ones left in
+`engine.rs`.
+
+**The host in the TLS hello.** A connection to an address goes by the name last resolved to it, and hosts behind one CDN
+share their addresses: `app.bilibili.com` went by its alias `a.w.bilicdn1.com`, was not on a module's list and passed
+undecrypted until another lookup replaced the name. The change reads the TLS hello of every connection to an address on
+port 443, and matches the list to the host in it. To check: resolve a host that is not listed, then ask a listed one at
+the same address.
+
+**`PROTOCOL,TLS` and `PROTOCOL,HTTP`.** A Stash or Surge module may close what is neither on a host's port 443, so that
+an app falls back from a protocol of its own to HTTPS, which the module can read. Upstream ignores such a rule.
+
+- `mitm/module/rule.rs` turns them into `NETWORK,TLS` and `NETWORK,HTTP`, two values the fork adds to `NETWORK`.
+- MITM tells what a connection speaks from its first bytes and hands that on in `Offer::Declined`. A TLS record that
+  holds no ClientHello counts as neither, and so does a client that sends nothing for 5 s. A request MITM decrypted
+  counts as TLS.
+- A connection MITM did not look at, or a UDP one, is undecided: neither the rule nor its `NOT` matches. So the rule
+  does nothing while MITM is off, or for a port or host MITM leaves alone.
+- The rule still goes by the name of the address, since such a connection carries none.
+- To check: give the module `mitm.readModule` reads the line
+  `AND,((DOMAIN,a.test),(NOT,((OR,((PROTOCOL,TLS),(PROTOCOL,HTTP)))))),REJECT`. Upstream lists it under `ignored`, with
+  the reason `ruleType`, until it reads it. Then send that host, on 443, bytes that are no TLS, a TLS record with no
+  ClientHello, and HTTPS: the first two are closed and the last is served.
 
 ### Scripts in a Web View
 
