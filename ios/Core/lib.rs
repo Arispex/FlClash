@@ -5,6 +5,7 @@
 
 #[path = "../../concord/bins/ios/src/abi.rs"]
 mod abi;
+mod file_memory;
 #[path = "../../concord/bins/ios/src/log.rs"]
 mod log;
 #[path = "../../concord/bins/ios/src/platform.rs"]
@@ -41,4 +42,16 @@ mod core {
     }
 }
 
+/// Adds a line to the core's log, which the app shows and exports.
+///
+/// # Safety
+/// `message` is a valid C string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn flc_log(message: *const std::ffi::c_char) {
+    // SAFETY: forwarded from this function's contract.
+    let message = unsafe { std::ffi::CStr::from_ptr(message) };
+    tracing::info!("{}", message.to_string_lossy());
+}
+
 pub use abi::{ConcordIosOptions, concord_memory_pressure, concord_start};
+pub use file_memory::{flc_file_memory, flc_file_memory_used};

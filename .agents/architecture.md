@@ -524,7 +524,7 @@ With the VPN off, the app runs the Core inside its own process (`ios/Host/CorePl
   the web view's 3, and ads came back while the VPN looked fine. With scripts in the web view, 25 s runs in the
   simulator from bases of 42 to 45 MiB compared lines at 44 and 47 with these. Of 14 with responses up to 1 MB, 5
   against 12 were rewritten throughout, and none went past 50 MiB. Of 14 with some of 2 MB, 4 against 10 were, and 1
-  against 3 went past. No line stops responses of 3 MB and more, which went past nearly every time.
+  against 3 went past. No line stopped responses of 3 MB and more; large memory is in files since, see `ios-fork.md`.
 - **System memory warnings:** they can come from other apps, and the Core holds a level it is told for 60 s, with MITM
   off. So the tunnel passes one on only from 46 MiB of its own, where the watchdog arms, and below that has the Core
   free its caches. In the simulator one warning at 20 MiB left 18% of 50 s of responses rewritten; now all are.

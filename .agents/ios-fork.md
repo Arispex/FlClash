@@ -223,10 +223,27 @@ stay in QuickJS: they run in the app.
   web process when it grows too large; the next script opens another.
 - Bodies cross in pieces of 512 KiB, each asked for once the last has arrived. Whole ones left copies on their way in
   the tunnel: with six clients loading bodies of up to 6 MB in the simulator, QuickJS peaked at 99 MiB, whole bodies at
-  75 to 84 and pieces at 60 to 64. The bodies are what is left, so the watchdog still stops scripts from 46 MiB.
+  75 to 84 and pieces at 60 to 64. The bodies were what was left; see Large Memory in Files.
 - The web view itself takes about 3 MiB of the tunnel, measured on a phone.
 - Upstream's own script tests can run against it on a Mac: build the copied crate's tests with `ScriptHost.swift`
   linked in and the run loop on the main thread. All pass but those of QuickJS's memory limit and thread.
+
+### Large Memory in Files
+
+The 50 MiB count a process's own memory, not the pages of a file it maps. So in the tunnel, `ios/Core/file_memory.rs`,
+the Core's global allocator, puts each block of 256 KiB and more in a temporary file of its own, unlinked at once and
+gone when the block is. `flc_file_memory` turns it on before the Core opens; the app does not call it.
+
+- Measured in the simulator with the real Core, six clients and bodies of up to 6 MB, over starting points of 40 to
+  45 MiB: the peak was 58 to 70 MiB on the heap, past 50 every time, and 42 to 49 in files, never past it. Speed was
+  the same. Bodies of 1 MB and less gain about 1 MiB. Not yet confirmed: that a phone counts it the same.
+- A block that lives for a moment never reaches the disk, and one rewritten all the time for 40 s was written once.
+  Reserving a file's blocks (`F_PREALLOCATE`) wrote every byte out and took 11 ms for 1 MiB, so it only looks for
+  256 MB of free disk instead.
+- With no file to be had, a full table or little disk, a block comes from the heap as before.
+- Go's memory, for Tailscale, is not in it: its runtime maps its own.
+- `MemoryLog` adds a `[Memory]` line to the Core's log, at info level, each time the footprint has moved by 4 MiB. Go's
+  memory is most of `untagged`.
 
 ## Tailscale
 

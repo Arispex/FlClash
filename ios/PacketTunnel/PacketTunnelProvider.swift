@@ -65,6 +65,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         self.resolver = resolver
         startSampler()
         setenv("CONCORD_TSNET_LIB", Self.tailscaleLibrary, 1)
+        flc_file_memory(FileManager.default.temporaryDirectory.path)
         try core.open()
         startPressure()
         try await core.call("core.hello", [
@@ -208,9 +209,11 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     private func startSampler() {
         let timer = DispatchSource.makeTimerSource(queue: .global())
         timer.schedule(deadline: .now(), repeating: .milliseconds(500), leeway: .milliseconds(100))
+        let memoryLog = MemoryLog()
         timer.setEventHandler { [peak] in
             let now = flc_footprint()
             peak.withLock { $0 = max($0, now) }
+            memoryLog.sample(now)
         }
         timer.resume()
         sampler = timer

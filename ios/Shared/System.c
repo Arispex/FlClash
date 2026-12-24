@@ -66,6 +66,40 @@ int32_t flc_system_dns(char *buffer, size_t capacity) {
     return count;
 }
 
+void flc_memory_report(char *buffer, size_t capacity) {
+    enum { HEAP, UNTAGGED, STACKS, SCRIPTS, OTHER, KINDS };
+    uint64_t bytes[KINDS] = {0};
+    vm_address_t address = 0;
+    vm_size_t size = 0;
+    natural_t depth = 0;
+    for (;; address += size) {
+        vm_region_submap_info_data_64_t region;
+        mach_msg_type_number_t count = VM_REGION_SUBMAP_INFO_COUNT_64;
+        kern_return_t found = vm_region_recurse_64(mach_task_self(), &address, &size, &depth,
+                                                   (vm_region_recurse_info_t)&region, &count);
+        if (found != KERN_SUCCESS) break;
+        if (region.is_submap) {
+            depth++;
+            size = 0;
+            continue;
+        }
+        if (region.external_pager) continue;
+        int kind = OTHER;
+        unsigned int tag = region.user_tag;
+        if (tag == 0) kind = UNTAGGED;
+        else if (tag <= VM_MEMORY_MALLOC_PROB_GUARD) kind = HEAP;
+        else if (tag == VM_MEMORY_STACK) kind = STACKS;
+        else if (tag >= VM_MEMORY_JAVASCRIPT_CORE && tag <= VM_MEMORY_WEBCORE_PURGEABLE_BUFFERS) kind = SCRIPTS;
+        uint64_t held = (uint64_t)region.pages_dirtied + region.pages_swapped_out;
+        uint64_t reusable = region.pages_reusable;
+        bytes[kind] += (held > reusable ? held - reusable : 0) * vm_kernel_page_size;
+    }
+    const double mib = 1 << 20;
+    snprintf(buffer, capacity, "%.1f MiB: heap %.1f, untagged %.1f, stacks %.1f, web %.1f, other %.1f; in files %.1f",
+             flc_footprint() / mib, bytes[HEAP] / mib, bytes[UNTAGGED] / mib, bytes[STACKS] / mib,
+             bytes[SCRIPTS] / mib, bytes[OTHER] / mib, flc_file_memory_used() / mib);
+}
+
 uint64_t flc_footprint(void) {
     task_vm_info_data_t info;
     mach_msg_type_number_t count = TASK_VM_INFO_COUNT;

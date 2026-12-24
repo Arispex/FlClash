@@ -21,6 +21,12 @@ uint64_t concord_adopt_fd(int32_t fd);
 int32_t concord_listen(const char *path, const char *token);
 void concord_listen_stop(void);
 
+// Large allocations in files under `directory`, outside the footprint: ios/Core/file_memory.rs.
+void flc_file_memory(const char *directory);
+uint64_t flc_file_memory_used(void);
+/// Adds a line to the Core's log.
+void flc_log(const char *message);
+
 // Module scripts in the host's web view: ios/Core/web_script.rs.
 void flc_script_host(void (*start)(uint64_t run), void (*stop)(uint64_t run));
 typedef void (*FlcScriptAnswer)(void *context, uint16_t status, const uint8_t *head, size_t head_len,
@@ -37,4 +43,6 @@ int32_t flc_system_dns(char *buffer, size_t capacity);
 int32_t flc_utun_fd(void);
 /// The memory jetsam counts, 0 when it cannot be read.
 uint64_t flc_footprint(void);
+/// What the footprint is made of. Go's memory, for Tailscale, is the untagged part.
+void flc_memory_report(char *buffer, size_t capacity);
 #endif
