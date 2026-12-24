@@ -189,7 +189,13 @@ for them yet. The fork turns both on without touching `concord/`:
 - `tool/ios_core_manifest.py` writes the crate's manifest into `build/concord/app/` from `concord/Cargo.toml` and
   `bins/ios/Cargo.toml`, with upstream's lock file, so versions, patches and profiles follow the submodule. It adds
   `script`, and generated bindings for `rquickjs`, which ships none for iOS. The crates come from
-  `build/concord/app/concord/`, links to the submodule's files but for the two that Scripts in a Web View changes.
+  `build/concord/app/concord/`, links to the submodule's files but for the two that Scripts in a Web View changes and
+  `mitm/src/engine.rs`, below.
+- A connection to an address goes by the name last resolved to it, and hosts behind one CDN share their addresses:
+  `app.bilibili.com` went by its alias `a.w.bilicdn1.com`, was not on a module's list and passed undecrypted until
+  another lookup replaced the name. The change to `match_tcp` reads the TLS hello of every connection to an address on
+  port 443, and the list is matched to the host in it. To check: resolve a host that is not listed, then ask a listed
+  one at the same address. Drop it once upstream does the same.
 - MITM runs with the Core's default limits, by the user's decision: the fork reproduces upstream and adds no limits of
   its own. The system kills the packet tunnel at 50 MiB, and with these defaults a few 5 MB responses took the Core past
   140 MiB on a Mac. If the VPN keeps dropping in daily use, `06e1b2c1` has a smaller set in `lib/common/recipe.dart`.
@@ -236,7 +242,9 @@ gone when the block is. `flc_file_memory` turns it on before the Core opens; the
 
 - Measured in the simulator with the real Core, six clients and bodies of up to 6 MB, over starting points of 40 to
   45 MiB: the peak was 58 to 70 MiB on the heap, past 50 every time, and 42 to 49 in files, never past it. Speed was
-  the same. Bodies of 1 MB and less gain about 1 MiB. Not yet confirmed: that a phone counts it the same.
+  the same. Bodies of 1 MB and less gain about 1 MiB.
+- A phone counts it the same: in the tunnel of an iPhone 18 Pro on iOS 27.3, 12 MiB of the process's own memory added
+  12.0 MiB to the footprint, and 16 MiB in a file added nothing.
 - A block that lives for a moment never reaches the disk, and one rewritten all the time for 40 s was written once.
   Reserving a file's blocks (`F_PREALLOCATE`) wrote every byte out and took 11 ms for 1 MiB, so it only looks for
   256 MB of free disk instead.

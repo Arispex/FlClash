@@ -4,7 +4,7 @@
 Cargo reads profiles and patches from the root package only, so both are copied from concord's.
 
 The crates come from <out dir>/concord: links to the submodule's files, but for the script engine's two, which hand
-its runs to ios/Core/web_script.rs.
+its runs to ios/Core/web_script.rs, and MITM's choice of connections, which reads the host from the TLS hello.
 """
 import os
 import re
@@ -35,6 +35,18 @@ changes = {
     ],
     f'{engine}/mod.rs': [
         ('                bytecode,\n', '                bytecode: run::web::kept(text, bytecode),\n'),
+    ],
+    # Hosts that share an address all go by the name last resolved to it, listed or not.
+    'crates/mitm/src/engine.rs': [
+        (
+            '        if !domain.is_empty() {\n            return if flow.name.is_sniffed() {',
+            '        if port == HTTPS_PORT\n'
+            '            && flow.dst_ip.is_some()\n'
+            '            && !flow.name.is_sniffed()\n'
+            '            && hosts.includes_any()\n'
+            '        {\n            return true;\n        }\n'
+            '        if !domain.is_empty() {\n            return if flow.name.is_sniffed() {',
+        ),
     ],
 }
 
