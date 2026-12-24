@@ -1,10 +1,10 @@
 <!doctype html>
 <title>scripts</title>
 <script>
-  const workers = new Map();
+  const runs = new Map();
   const stop = (run) => {
-    workers.get(run)?.terminate();
-    workers.delete(run);
+    runs.get(run)?.();
+    runs.delete(run);
   };
   const start = (run) => {
     const worker = new Worker('/worker', { name: run });
@@ -13,6 +13,22 @@
       fetch(`/fail/${run}`, { method: 'POST', body: event.message || 'the script did not start' });
       stop(run);
     };
-    workers.set(run, worker);
+    runs.set(run, () => worker.terminate());
+  };
+  // For a script that needs a document.
+  const show = (run) => {
+    const frame = document.createElement('iframe');
+    frame.sandbox = 'allow-scripts';
+    frame.name = run;
+    frame.src = '/frame';
+    runs.set(run, () => frame.remove());
+    document.documentElement.append(frame);
+    if (!beating) beat();
+  };
+  let beating = false;
+  const beat = async () => {
+    beating = true;
+    while (runs.size > 0) await fetch('/beat');
+    beating = false;
   };
 </script>

@@ -5,6 +5,7 @@
 //! upstream's prelude; `script_worker.js` stands in for the native half, and asks here.
 
 use std::ffi::{CStr, c_char, c_void};
+use std::hash::{BuildHasher, RandomState};
 use std::sync::atomic::AtomicU64;
 use std::sync::{LazyLock, Mutex, OnceLock};
 
@@ -16,6 +17,7 @@ use super::super::bytecode::compile_script;
 use super::*;
 
 const PAGE: &str = include_str!("script_page.html");
+const FRAME: &str = include_str!("script_frame.html");
 const WORKER: &str = include_str!("script_worker.js");
 const LOST: &str = "the system ended the process scripts run in";
 
@@ -28,7 +30,8 @@ const DONE: u16 = 200;
 const NOTHING: u16 = 202;
 const GONE: u16 = 410;
 
-type Order = extern "C" fn(run: u64);
+type Start = extern "C" fn(run: u64, program: u64);
+type Stop = extern "C" fn(run: u64);
 type Answer = extern "C" fn(
     context: *mut c_void,
     status: u16,
@@ -39,8 +42,8 @@ type Answer = extern "C" fn(
 );
 
 struct Host {
-    start: Order,
-    stop: Order,
+    start: Start,
+    stop: Stop,
 }
 
 /// None: the web view was lost.
@@ -58,16 +61,29 @@ struct Run {
 static HOST: OnceLock<Host> = OnceLock::new();
 static RUNS: LazyLock<Mutex<HashMap<u64, Arc<Run>>>> = LazyLock::new(Mutex::default);
 static NEXT: AtomicU64 = AtomicU64::new(1);
+static NAMES: LazyLock<RandomState> = LazyLock::new(RandomState::new);
 
 pub(super) fn active() -> bool {
     HOST.get().is_some()
 }
 
 pub(crate) fn kept(source: &str, bytecode: Vec<u8>) -> Vec<u8> {
-    if active() {
-        source.as_bytes().to_vec()
+    let Some(host) = HOST.get() else {
+        return bytecode;
+    };
+    let program = document(source.as_bytes());
+    if program != 0 {
+        (host.start)(0, program);
+    }
+    source.as_bytes().to_vec()
+}
+
+fn document(source: &[u8]) -> u64 {
+    const PARSER: &[u8] = b"DOMParser";
+    if source.windows(PARSER.len()).any(|part| part == PARSER) {
+        NAMES.hash_one(source).max(1)
     } else {
-        bytecode
+        0
     }
 }
 
@@ -109,11 +125,11 @@ pub(super) async fn execute(
         outcome: Mutex::new(Some(outcome)),
         fetches,
     });
-    let id = NEXT.fetch_add(1, Ordering::Relaxed);
+    let id = NAMES.hash_one(NEXT.fetch_add(1, Ordering::Relaxed)).max(1);
     lock(&RUNS).insert(id, run.clone());
     let listed = Listed(id);
     if let Some(host) = HOST.get() {
-        (host.start)(id);
+        (host.start)(id, document(&run.program.bytecode));
     }
     let cancelled = || Some(Err(ScriptError(CANCELLED.to_string())));
     if let Some(result) = result.await.unwrap_or_else(|_| cancelled()) {
@@ -353,7 +369,7 @@ impl Run {
 /// Moves every script to the host. `start` and `stop` name a run and may be called on any thread.
 #[allow(unsafe_code, reason = "called from Swift")]
 #[unsafe(no_mangle)]
-pub extern "C" fn flc_script_host(start: Order, stop: Order) {
+pub extern "C" fn flc_script_host(start: Start, stop: Stop) {
     let _ = HOST.set(Host { start, stop });
 }
 
@@ -386,6 +402,7 @@ pub unsafe extern "C" fn flc_script_call(
     };
     match op {
         "" => pending.give(TEXT, &[], PAGE.as_bytes()),
+        "frame" => pending.give(TEXT, &[], FRAME.as_bytes()),
         "worker" => pending.give(TEXT, &[], WORKER.as_bytes()),
         _ => {
             let run = lock(&RUNS).get(&run).cloned();
@@ -396,12 +413,12 @@ pub unsafe extern "C" fn flc_script_call(
     }
 }
 
-/// Ends every run under way: the web view did not load, or its process ended.
+/// Ends a run: its web view did not load, was replaced or lost its process.
 #[allow(unsafe_code, reason = "called from Swift")]
 #[unsafe(no_mangle)]
-pub extern "C" fn flc_script_lost() {
-    let runs: Vec<_> = lock(&RUNS).values().cloned().collect();
-    for run in runs {
+pub extern "C" fn flc_script_lost(run: u64) {
+    let run = lock(&RUNS).get(&run).cloned();
+    if let Some(run) = run {
         run.end(None);
     }
 }

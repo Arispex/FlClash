@@ -277,7 +277,7 @@ for accepts and upstream ignored or ran otherwise.
 - `script_worker.js` tries a script that does not compile once more as the body of a function, for a `return`, or an
   `await`, at its top level. Requests past 20 at once wait instead of failing.
 
-Left as upstream has it: a script that needs `DOMParser`, `$httpAPI` and `$network` beyond their shape, `?` in `[Host]`,
+Left as upstream has it: `$httpAPI` and `$network` beyond their shape, `?` in `[Host]`,
 a `GEOSITE` code the data lacks, `event-name=notification`, and QUIC, which no module can decrypt here.
 
 ### Scripts in a Web View
@@ -286,7 +286,7 @@ A script takes many times the body it reads, and QuickJS takes it from the tunne
 script runs in a `WKWebView` the tunnel opens with the first one, whose process has a limit of its own. Profile scripts
 stay in QuickJS: they run in the app.
 
-- `ios/Shared/ScriptHost.swift` owns the web view and answers its `swiftflclash://` requests from the Core.
+- `ios/Shared/ScriptHost.swift` owns the web views and answers their `swiftflclash://` requests from the Core.
   `ios/Core/script_page.html` starts a worker for each run and ends it when the run does, which stops an endless loop.
   `script_worker.js` stands in for the native half of `prelude.js` and `quantumult.js`, which run as QuickJS has them,
   and takes the rest of the web away: a script reaches the network through `$httpClient` and the Core's rules alone.
@@ -294,6 +294,9 @@ stay in QuickJS: they run in the app.
   `quickjs/run.rs`.
 - `CompressionStream` and `DecompressionStream` stay, though upstream's engine has neither: scripts for Stash, whose
   engine is WebKit, unpack bodies with them. They reach no network. A script that falls back to QuickJS goes without.
+- A script whose text has `DOMParser` runs in a frame of a second web view, as a worker has no document; see Scripts
+  That Parse Pages.
+- A timer goes through a message first: WebKit makes a hidden page's timer that some ten others led to wait a second.
 - When upstream changes `quickjs/`, compare the natives `install` sets in `run.rs`, its limits and its messages with
   `script_worker.js`.
 - A script upstream's engine refuses at load is still refused: it compiles each one, then keeps the source. A script
@@ -306,6 +309,29 @@ stay in QuickJS: they run in the app.
 - The web view itself takes about 3 MiB of the tunnel, measured on a phone.
 - Upstream's own script tests can run against it on a Mac: build the copied crate's tests with `ScriptHost.swift`
   linked in and the run loop on the main thread. All pass but those of QuickJS's memory limit and thread.
+
+### Scripts That Parse Pages
+
+Some scripts parse the page they change with `DOMParser`, which upstream's engine lacks. Here they get WebKit's own.
+
+- `document` in `web_script.rs` finds them by the name in their text, and `flc_script_host` hands `ScriptHost` a number
+  for each. The Core has the second view opened as it compiles the first one, not at the first request.
+- `script_frame.html` is the frame, sandboxed without its origin: a script reaches neither the page around it nor other
+  frames, and a run's name cannot be guessed. The page's policy keeps it off the network. `script_worker.js` hides the
+  frame's own `document`, `window` and `location`, so a script finds the names it finds in a worker, and what it needs
+  to edit a parsed document.
+- All frames share one thread, and nothing ends an endless loop there but the loss of the view. The page beats while it
+  has frames; when it is to end a run and does not beat for 2 s, `ScriptHost` opens another view, moves the scripts
+  that had not started to it, and from then on runs the last script that asked for something in a worker.
+- `ScriptHost` calls the page only when it has no frames or has just beaten. WebKit keeps the process of a view that is
+  gone at full speed while a call to it has no answer; without one it lets the system suspend it. The simulator does
+  not suspend it: there the loop goes on at the lowest priority.
+- Measured in the simulator: about 6 ms more than a worker for a page of 180 KB, a median of 0.2 s with six pages of
+  1 MB at once, and the tunnel's memory as with workers. On an iPhone 18 Pro a published script changed its page in 60 ms.
+- Without a web view these scripts fail, and the page stays as it was.
+- To check: a script that removes an element of a page through `DOMParser`; one with `while (true) {}` beside others;
+  and one that takes the global object from `Function('return this')()` and loads an image, a frame and a `fetch` from a
+  server on this computer, which must see none of them.
 
 ### Large Memory in Files
 

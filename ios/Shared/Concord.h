@@ -27,15 +27,16 @@ uint64_t flc_file_memory_used(void);
 /// Adds a line to the Core's log.
 void flc_log(const char *message);
 
-// Module scripts in the host's web view: ios/Core/web_script.rs.
-void flc_script_host(void (*start)(uint64_t run), void (*stop)(uint64_t run));
+// Module scripts in the host's web views: ios/Core/web_script.rs. `program` names a script that needs a document, or
+// is 0; run 0 only opens the view for those.
+void flc_script_host(void (*start)(uint64_t run, uint64_t program), void (*stop)(uint64_t run));
 typedef void (*FlcScriptAnswer)(void *context, uint16_t status, const uint8_t *head, size_t head_len,
                                 const uint8_t *body, size_t body_len);
 /// Answers once, before it returns or later on another thread.
 void flc_script_call(const char *op, uint64_t run, const uint8_t *data, size_t len, void *context,
                      FlcScriptAnswer answer);
-/// Ends the runs under way: the web view is gone.
-void flc_script_lost(void);
+/// Ends a run whose web view is gone.
+void flc_script_lost(uint64_t run);
 
 /// The system resolvers as comma-separated `host:port`; returns how many.
 int32_t flc_system_dns(char *buffer, size_t capacity);

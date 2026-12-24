@@ -1,4 +1,4 @@
-// One module script, in a worker of its own: upstream's prelude over a `__native` that asks the Core.
+// One module script, in a worker or a frame of its own: upstream's prelude over a `__native` that asks the Core.
 (() => {
   const run = globalThis.name;
   const { XMLHttpRequest, fetch, setTimeout, clearTimeout, importScripts, postMessage } = globalThis;
@@ -104,6 +104,11 @@
     channel.port2.postMessage(0);
   };
 
+  // A timer set by a timer, some ten deep, waits up to a second in a hidden page; one set from a message does not.
+  const alarms = new MessageChannel();
+  const unset = [];
+  alarms.port1.onmessage = () => unset.shift()();
+
   const input = decode(ask('input').response);
   const body = pull();
 
@@ -128,7 +133,9 @@
         timers.delete(id);
         step(() => globalThis.__fire(id));
       };
-      timers.set(id, setTimeout(fire, delay));
+      timers.set(id, 0);
+      unset.push(() => timers.has(id) && timers.set(id, setTimeout(fire, delay)));
+      alarms.port2.postMessage(0);
     },
     cancel: (id) => {
       clearTimeout(timers.get(id));
@@ -189,15 +196,27 @@
       'FormData ReadableStream WritableStream TransformStream DOMException Event EventTarget'
     ).split(' '),
   );
+  // What a frame has besides, to edit the documents a script parses.
+  const DOCUMENT = /^(DOMParser|XMLSerializer|XPath\w+|Node\w*|NamedNodeMap|\w*Element|\w*Document\w*|\w*Collection|Text|Comment|Attr|TreeWalker|DOMTokenList|DOMStringMap)$/;
   for (let scope = globalThis; scope && scope !== Object.prototype; scope = Object.getPrototypeOf(scope)) {
-    for (const name of Object.getOwnPropertyNames(scope)) if (!LANGUAGE.has(name)) delete scope[name];
+    for (const name of Object.getOwnPropertyNames(scope)) {
+      if (!LANGUAGE.has(name) && !DOCUMENT.test(name)) delete scope[name];
+    }
   }
+  // A frame's own document, window and location cannot be deleted, so its script finds them undefined.
+  const own = Object.getOwnPropertyNames(globalThis).filter((name) => !LANGUAGE.has(name) && !DOCUMENT.test(name));
+  const evaluate = globalThis.eval;
+  const load = (op) => {
+    if (importScripts) return importScripts(at(op));
+    const source = decode(ask(op).response);
+    evaluate(op === 'prelude' ? source : `(function(${own}){return (function(){${source}\n}).call(globalThis)})()`);
+  };
 
   globalThis.__native = native;
-  importScripts(at('prelude'));
+  load('prelude');
   step(() => {
     try {
-      importScripts(at('program'));
+      load('program');
     } catch (thrown) {
       // Scripts written for Surge, Loon and Quantumult X return from their top level.
       if (!(thrown instanceof SyntaxError)) throw thrown;
@@ -205,7 +224,7 @@
       const forms = returns ? ['wrapped', 'awaited'] : ['awaited'];
       const read = forms.some((form) => {
         try {
-          importScripts(at(form));
+          load(form);
           return true;
         } catch (again) {
           if (!(again instanceof SyntaxError)) throw again;
