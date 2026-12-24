@@ -8,7 +8,7 @@ The interface and core come from [FlClash](https://github.com/concord-net/FlClas
 Maintained by one person, and kept up to date with upstream.
 
 [![TestFlight](https://img.shields.io/badge/TestFlight-Join%20the%20beta-0D96F6?style=for-the-badge&logo=apple&logoColor=white)](https://testflight.apple.com/join/4yP8Jyw5)
-[![Telegram](https://img.shields.io/badge/Telegram-Group-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/+tRYFhVzgj-I5MmU1)
+[![Telegram](https://img.shields.io/badge/Telegram-Group-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/SwiftFlClashCommunity)
 
 [简体中文](README.md) · **English**
 
@@ -73,7 +73,7 @@ closed on its side, open on its side, open upright.
 | What | Where |
 | --- | --- |
 | A problem only on iOS, or an idea specific to iOS | [Open an issue](https://github.com/Arispex/FlClash/issues/new/choose) |
-| Questions about usage, subscriptions and nodes | [Telegram group](https://t.me/+tRYFhVzgj-I5MmU1) |
+| Questions about usage, subscriptions and nodes | [Telegram group](https://t.me/SwiftFlClashCommunity) |
 | A problem the official Android or desktop app has too | [Upstream issues](https://github.com/concord-net/FlClash/issues) |
 
 Hide subscription links and node details before you post a screenshot or a log.

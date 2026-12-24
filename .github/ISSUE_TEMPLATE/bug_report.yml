@@ -9,7 +9,7 @@ body:
         这里只处理 **SwiftFlClash（iOS 版）**的问题。/ This repository handles **SwiftFlClash, the iOS app**, only.
 
         - FlClash 的 Android、Windows、macOS、Linux 版的问题，请到[上游](https://github.com/concord-net/FlClash/issues)反馈。/ Problems of FlClash on the other platforms go [upstream](https://github.com/concord-net/FlClash/issues).
-        - 使用方法、订阅和节点的问题，请到 [Telegram 群](https://t.me/+tRYFhVzgj-I5MmU1)交流。/ Usage, subscription and node questions go to the [Telegram group](https://t.me/+tRYFhVzgj-I5MmU1).
+        - 使用方法、订阅和节点的问题，请到 [Telegram 群](https://t.me/SwiftFlClashCommunity)交流。/ Usage, subscription and node questions go to the [Telegram group](https://t.me/SwiftFlClashCommunity).
   - type: input
     id: version
     attributes:

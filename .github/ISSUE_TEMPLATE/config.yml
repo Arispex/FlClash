@@ -1,7 +1,7 @@
 blank_issues_enabled: false
 contact_links:
   - name: 使用交流 / Questions and discussion
-    url: https://t.me/+tRYFhVzgj-I5MmU1
+    url: https://t.me/SwiftFlClashCommunity
     about: 用法、订阅和节点的问题，在 Telegram 群里交流 / Usage, subscription and node questions go to the Telegram group
   - name: 其他平台或通用问题 / Other platforms and general problems
     url: https://github.com/concord-net/FlClash/issues

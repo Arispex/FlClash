@@ -8,7 +8,7 @@
 由个人维护，随上游持续更新。
 
 [![TestFlight](https://img.shields.io/badge/TestFlight-加入测试-0D96F6?style=for-the-badge&logo=apple&logoColor=white)](https://testflight.apple.com/join/4yP8Jyw5)
-[![Telegram](https://img.shields.io/badge/Telegram-交流群-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/+tRYFhVzgj-I5MmU1)
+[![Telegram](https://img.shields.io/badge/Telegram-交流群-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/SwiftFlClashCommunity)
 
 **简体中文** · [English](README_en.md)
 
@@ -71,7 +71,7 @@
 | 遇到什么 | 去哪里 |
 | --- | --- |
 | 只在 iOS 上出现的问题、iOS 特有的功能建议 | [提 Issue](https://github.com/Arispex/FlClash/issues/new/choose) |
-| 用法、订阅和节点的疑问 | [Telegram 交流群](https://t.me/+tRYFhVzgj-I5MmU1) |
+| 用法、订阅和节点的疑问 | [Telegram 交流群](https://t.me/SwiftFlClashCommunity) |
 | 官方的 Android 或桌面版也有的问题 | [上游 Issues](https://github.com/concord-net/FlClash/issues) |
 
 发截图或日志前，请先遮住订阅链接和节点信息。

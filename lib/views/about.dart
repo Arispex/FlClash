@@ -26,7 +26,7 @@ class AboutView extends ConsumerWidget {
   const AboutView({super.key, this.isIOS = false});
 
   static const _iosRepository = 'Arispex/FlClash';
-  static const _iosTelegram = 't.me/+tRYFhVzgj-I5MmU1';
+  static const _iosTelegram = 't.me/SwiftFlClashCommunity';
 
   static const _contributors = [
     Contributor(avatar: 'assets/images/avatar/june2.jpg', name: 'June2'),

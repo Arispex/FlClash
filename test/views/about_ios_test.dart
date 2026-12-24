@@ -40,7 +40,7 @@ void main() {
     expect(find.byType(SvgPicture), findsOneWidget);
     expect(find.text('github.com/Arispex/FlClash'), findsOneWidget);
     expect(find.text('github.com/concord-net/FlClash'), findsOneWidget);
-    expect(find.text('t.me/+tRYFhVzgj-I5MmU1'), findsOneWidget);
+    expect(find.text('t.me/SwiftFlClashCommunity'), findsOneWidget);
     expect(find.text('t.me/FlClash'), findsNothing);
     expect(find.text(currentAppLocalizations.checkUpdate), findsNothing);
     expect(find.text(currentAppLocalizations.autoCheckUpdate), findsNothing);
