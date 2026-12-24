@@ -219,6 +219,7 @@ fix the pair, or drop the change by the test in the table.
 |---|---|---|
 | Scripts in a web view | `mitm/src/quickjs/run.rs`, `mod.rs` | upstream runs scripts outside the tunnel's process |
 | The host in the TLS hello | `mitm/src/engine.rs`, `match_tcp` | upstream finds the listed host by the check below |
+| Stash told from Surge | `config/src/mitm/module/stash/mod.rs` | upstream reads the module of the check below as `stash` |
 | `PROTOCOL,TLS` and `PROTOCOL,HTTP` | the rest of `engine.rs`, and every other file | upstream reads both by the check below |
 
 To drop one, delete its pairs, its row and its text here, then `rm -rf build/concord/app/concord`, whose changed copies
@@ -230,6 +231,11 @@ share their addresses: `app.bilibili.com` went by its alias `a.w.bilicdn1.com`, 
 undecrypted until another lookup replaced the name. The change reads the TLS hello of every connection to an address on
 port 443, and matches the list to the host in it. To check: resolve a host that is not listed, then ask a listed one at
 the same address.
+
+**Stash told from Surge.** Upstream takes any text with a line from `[` to `]` for a Surge module. A Stash override that
+carries its script inline may have such a line of JavaScript, and then nothing of it was read. The change asks for one
+that is not indented as well, as a section is and a script in YAML never is. To check: give `mitm.readModule` an
+override whose `script-providers` payload has the line `["a", "b"]`; its `format` must be `stash`.
 
 **`PROTOCOL,TLS` and `PROTOCOL,HTTP`.** A Stash or Surge module may close what is neither on a host's port 443, so that
 an app falls back from a protocol of its own to HTTPS, which the module can read. Upstream ignores such a rule.
@@ -259,6 +265,8 @@ stay in QuickJS: they run in the app.
 - `ios/Core/web_script.rs` is the Core's end. `tool/ios_core_manifest.py` makes it a child module of a copy of
   `quickjs/run.rs` and changes three places there and in `quickjs/mod.rs`. The build stops when upstream has changed one
   of them: read the new code, then fix the replacement.
+- `CompressionStream` and `DecompressionStream` stay, though upstream's engine has neither: scripts for Stash, whose
+  engine is WebKit, unpack bodies with them. They reach no network. A script that falls back to QuickJS goes without.
 - When upstream changes `quickjs/`, compare the natives `install` sets in `run.rs`, its limits and its messages with
   `script_worker.js`.
 - A script upstream's engine refuses at load is still refused: it compiles each one, then keeps the source. A script

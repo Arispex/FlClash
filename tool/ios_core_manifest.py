@@ -4,8 +4,9 @@
 Cargo reads profiles and patches from the root package only, so both are copied from concord's.
 
 The crates come from <out dir>/concord: links to the submodule's files, but for the script engine's two, which hand
-its runs to ios/Core/web_script.rs, MITM's choice of connections, which reads the host from the TLS hello, and the
-module rules PROTOCOL,TLS and PROTOCOL,HTTP, which read what MITM found a connection to speak.
+its runs to ios/Core/web_script.rs, MITM's choice of connections, which reads the host from the TLS hello, what tells
+a Stash override from a Surge module, and the module rules PROTOCOL,TLS and PROTOCOL,HTTP, which read what MITM found a
+connection to speak.
 """
 import os
 import re
@@ -96,6 +97,14 @@ changes = {
         (
             '    pub http: Option<Arc<HttpFacts>>,\n',
             '    pub http: Option<Arc<HttpFacts>>,\n    pub protocol: Option<AppProtocol>,\n',
+        ),
+    ],
+    # A line of a script in a Stash override may look like a section, but is indented.
+    'crates/config/src/mitm/module/stash/mod.rs': [
+        (
+            ".any(|line| line.starts_with('[') && line.ends_with(']'));",
+            ".any(|line| line.starts_with('[') && line.ends_with(']'))\n"
+            "        && text.lines().any(|line| line.starts_with('['));",
         ),
     ],
     'crates/config/src/mitm/module/rule.rs': [

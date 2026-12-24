@@ -170,7 +170,8 @@
     },
   };
 
-  // The engine this one stands in for has the language and nothing of the web.
+  // The engine this one stands in for has the language and nothing of the web. Stash's has more, and scripts for it
+  // unpack bodies with the two streams.
   const LANGUAGE = new Set(
     (
       'globalThis Infinity NaN undefined eval isFinite isNaN parseFloat parseInt decodeURI decodeURIComponent encodeURI ' +
@@ -179,7 +180,7 @@
       'Int8Array Uint8Array Uint8ClampedArray Int16Array Uint16Array Int32Array Uint32Array BigInt64Array BigUint64Array ' +
       'Float16Array Float32Array Float64Array Map Set WeakMap WeakSet WeakRef FinalizationRegistry ArrayBuffer ' +
       'SharedArrayBuffer DataView Atomics JSON Promise Proxy Reflect Iterator DisposableStack AsyncDisposableStack ' +
-      'queueMicrotask performance URL URLSearchParams'
+      'queueMicrotask performance URL URLSearchParams CompressionStream DecompressionStream'
     ).split(' '),
   );
   for (let scope = globalThis; scope && scope !== Object.prototype; scope = Object.getPrototypeOf(scope)) {
