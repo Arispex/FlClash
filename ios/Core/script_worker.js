@@ -74,6 +74,7 @@
   let failure;
   let over = false;
   let requests = 0;
+  const waiting = [];
   const timers = new Map();
 
   const describe = (thrown) => {
@@ -150,8 +151,11 @@
       return shown(answer.status, answer.response);
     },
     http: (id, json, data) => {
-      if (requests >= MAX_REQUESTS) throw new Error(`more than ${MAX_REQUESTS} requests are running`);
       if (typeof data === 'string' && !data.isWellFormed()) throw new TypeError('the body has an unpaired surrogate');
+      if (requests >= MAX_REQUESTS) {
+        waiting.push([id, json, data]);
+        return;
+      }
       requests += 1;
       const reply = async () => {
         const answer = await tell('http', frame(json, data));
@@ -161,6 +165,7 @@
       };
       const done = (head, data) => {
         requests -= 1;
+        if (waiting.length > 0) native.http(...waiting.shift());
         step(() => globalThis.__httpDone(id, head, data));
       };
       reply().then(
@@ -170,8 +175,7 @@
     },
   };
 
-  // The engine this one stands in for has the language and nothing of the web. Stash's has more, and scripts for it
-  // unpack bodies with the two streams.
+  // The language, and what of the web the apps' own engines have; requests go through the Core alone.
   const LANGUAGE = new Set(
     (
       'globalThis Infinity NaN undefined eval isFinite isNaN parseFloat parseInt decodeURI decodeURIComponent encodeURI ' +
@@ -180,7 +184,9 @@
       'Int8Array Uint8Array Uint8ClampedArray Int16Array Uint16Array Int32Array Uint32Array BigInt64Array BigUint64Array ' +
       'Float16Array Float32Array Float64Array Map Set WeakMap WeakSet WeakRef FinalizationRegistry ArrayBuffer ' +
       'SharedArrayBuffer DataView Atomics JSON Promise Proxy Reflect Iterator DisposableStack AsyncDisposableStack ' +
-      'queueMicrotask performance URL URLSearchParams CompressionStream DecompressionStream'
+      'queueMicrotask performance URL URLSearchParams CompressionStream DecompressionStream TextEncoder TextDecoder ' +
+      'crypto Crypto CryptoKey SubtleCrypto structuredClone Headers Request Response AbortController AbortSignal Blob ' +
+      'FormData ReadableStream WritableStream TransformStream DOMException Event EventTarget'
     ).split(' '),
   );
   for (let scope = globalThis; scope && scope !== Object.prototype; scope = Object.getPrototypeOf(scope)) {
@@ -194,8 +200,22 @@
       importScripts(at('program'));
     } catch (thrown) {
       // Scripts written for Surge, Loon and Quantumult X return from their top level.
-      if (!(thrown instanceof SyntaxError) || !/^return statements/i.test(thrown.message)) throw thrown;
-      importScripts(at('wrapped'));
+      if (!(thrown instanceof SyntaxError)) throw thrown;
+      const returns = /^return statements/i.test(thrown.message);
+      const forms = returns ? ['wrapped', 'awaited'] : ['awaited'];
+      const read = forms.some((form) => {
+        try {
+          importScripts(at(form));
+          return true;
+        } catch (again) {
+          if (!(again instanceof SyntaxError)) throw again;
+          return false;
+        }
+      });
+      if (!read) throw thrown;
+      globalThis.__awaited?.catch((error) => step(() => {
+        throw error;
+      }));
     }
   });
 })();

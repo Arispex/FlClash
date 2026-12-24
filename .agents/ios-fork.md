@@ -195,8 +195,8 @@ for them yet. The fork turns both on without touching `concord/`:
 - `tool/ios_core_manifest.py` writes the crate's manifest into `build/concord/app/` from `concord/Cargo.toml` and
   `bins/ios/Cargo.toml`, with upstream's lock file, so versions, patches and profiles follow the submodule. It adds
   `script`, and generated bindings for `rquickjs`, which ships none for iOS. The crates come from
-  `build/concord/app/concord/`, links to the submodule's files but for those its `changes` names, listed under
-  Changes to the Core.
+  `build/concord/app/concord/`, links to the submodule's files but for those the patches change; see Changes to the
+  Core.
 - MITM runs with the Core's default limits, by the user's decision: the fork reproduces upstream and adds no limits of
   its own. The system kills the packet tunnel at 50 MiB, and with these defaults a few 5 MB responses took the Core past
   140 MiB on a Mac. If the VPN keeps dropping in daily use, `06e1b2c1` has a smaller set in `lib/common/recipe.dart`.
@@ -211,20 +211,30 @@ If upstream turns either on for iOS itself, drop the wrapper and build `-p conco
 
 ### Changes to the Core
 
-`changes` in `tool/ios_core_manifest.py` holds every change, as pairs of upstream's text and the fork's. The build stops
-when upstream's text is no longer there once. A stop is not proof that upstream did the same: read its new code, then
-fix the pair, or drop the change by the test in the table.
+`ios/Core/patches/` holds every change, a patch file per topic. `tool/ios_core_manifest.py` applies them in the order
+of their names to copies of the files they name. The build stops at a patch that no longer applies. A stop is not proof
+that upstream did the same: read its new code, then bring the patch up to date, or drop it by the table.
 
-| Change | Files under `crates/` | Drop it when |
+| Patch | What it is for | Drop it when |
 |---|---|---|
-| Scripts in a web view | `mitm/src/quickjs/run.rs`, `mod.rs` | upstream runs scripts outside the tunnel's process |
-| The host in the TLS hello | `mitm/src/engine.rs`, `match_tcp` | upstream finds the listed host by the check below |
-| Stash told from Surge | `config/src/mitm/module/stash/mod.rs` | upstream reads the module of the check below as `stash` |
-| `PROTOCOL,TLS` and `PROTOCOL,HTTP` | the rest of `engine.rs`, and every other file | upstream reads both by the check below |
+| `01-scripts-in-web-view` | Scripts in a Web View, below | upstream runs scripts outside the tunnel's process |
+| `02-mitm-by-tls-hello` | The host in the TLS hello | upstream finds the listed host by the check below |
+| `03-stash-inline-scripts` | Stash told from Surge | upstream reads the module of the check below as `stash` |
+| `04-protocol-rules` | `PROTOCOL,TLS` and `PROTOCOL,HTTP` | upstream reads both by the check below |
+| `05-script-requests` | `$httpClient` and `$task.fetch` | see Modules of Four Apps |
+| `06-script-environment` | what a script finds: `$environment`, `$loon`, `$task`, timers, bytes | the same |
+| `07-jq`, `jaq-json/like-jq` | jq edits that act as jq 1.8 does | the same |
+| `08-bodies` | bodies whose coding is mislabelled, cut short or doubled | the same |
+| `09-connections` | plain HTTP on listed ports, answers for a host no server has, lenient replies | the same |
+| `10-fields-and-patterns` | quotes and regular expressions as the four apps read them | the same |
+| `11-loon-lines` to `14-surge-lines` | the lines of one format each; `14` has the rules all share | the same |
+| `15-refused-entries` | a module's DNS or host entry the profile refuses goes alone | the same |
 
-To drop one, delete its pairs, its row and its text here, then `rm -rf build/concord/app/concord`, whose changed copies
-the next build would stop at, and build and check again. The pairs of a file apply in order, so look at the ones left in
-`engine.rs`.
+To change one: make a repository of `build/concord/app/concord/crates` outside this one, commit it, edit, then write the
+difference over the patch. `05` to `15` build on each other, so the ones after it may need new context. Unit tests
+stay out of the patches: upstream's own fail where a patch changes what they pin.
+
+To drop one, delete its file, its row and its text here, then build and check again.
 
 **The host in the TLS hello.** A connection to an address goes by the name last resolved to it, and hosts behind one CDN
 share their addresses: `app.bilibili.com` went by its alias `a.w.bilicdn1.com`, was not on a module's list and passed
@@ -252,6 +262,24 @@ an app falls back from a protocol of its own to HTTPS, which the module can read
   the reason `ruleType`, until it reads it. Then send that host, on 443, bytes that are no TLS, a TLS record with no
   ClientHello, and HTTPS: the first two are closed and the last is served.
 
+### Modules of Four Apps
+
+Patches `05` to `15` come from reading some 2,400 published modules for Surge, Loon, Quantumult X and Stash, and running
+a part of them, in the Core against a stand-in internet. Each fixes a line or a script that the app a module was written
+for accepts and upstream ignored or ran otherwise.
+
+- To see whether upstream still needs one, give `mitm.readModule` of upstream's own Core, on a desktop, a module with
+  the lines its patch names, and read `ignored` and `issues`. What a rule does shows only in a request.
+- A bad entry costs that entry, never the module or the profile: this is what `13` and `15` are for.
+- An app's own quirk stays with its format. An empty body goes past a Quantumult X script only, and a bare
+  `hostname` covers the ports its rules name only there.
+- jq follows jq 1.8: an edit through `null` makes the path, and `del` of several paths takes them from the end.
+- `script_worker.js` tries a script that does not compile once more as the body of a function, for a `return`, or an
+  `await`, at its top level. Requests past 20 at once wait instead of failing.
+
+Left as upstream has it: a script that needs `DOMParser`, `$httpAPI` and `$network` beyond their shape, `?` in `[Host]`,
+a `GEOSITE` code the data lacks, `event-name=notification`, and QUIC, which no module can decrypt here.
+
 ### Scripts in a Web View
 
 A script takes many times the body it reads, and QuickJS takes it from the tunnel's 50 MiB. On iOS every kind of module
@@ -260,11 +288,10 @@ stay in QuickJS: they run in the app.
 
 - `ios/Shared/ScriptHost.swift` owns the web view and answers its `swiftflclash://` requests from the Core.
   `ios/Core/script_page.html` starts a worker for each run and ends it when the run does, which stops an endless loop.
-  `script_worker.js` stands in for the native half of upstream's `prelude.js` and `quantumult.js`, which run unchanged,
+  `script_worker.js` stands in for the native half of `prelude.js` and `quantumult.js`, which run as QuickJS has them,
   and takes the rest of the web away: a script reaches the network through `$httpClient` and the Core's rules alone.
-- `ios/Core/web_script.rs` is the Core's end. `tool/ios_core_manifest.py` makes it a child module of a copy of
-  `quickjs/run.rs` and changes three places there and in `quickjs/mod.rs`. The build stops when upstream has changed one
-  of them: read the new code, then fix the replacement.
+- `ios/Core/web_script.rs` is the Core's end. `01-scripts-in-web-view.patch` makes it a child module of a copy of
+  `quickjs/run.rs`.
 - `CompressionStream` and `DecompressionStream` stay, though upstream's engine has neither: scripts for Stash, whose
   engine is WebKit, unpack bodies with them. They reach no network. A script that falls back to QuickJS goes without.
 - When upstream changes `quickjs/`, compare the natives `install` sets in `run.rs`, its limits and its messages with

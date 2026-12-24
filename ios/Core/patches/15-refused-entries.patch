@@ -1,0 +1,117 @@
+--- a/crates/config/src/mitm/modules.rs
++++ b/crates/config/src/mitm/modules.rs
+@@ -245,7 +245,7 @@
+             }
+         })
+         .collect();
+-    let modules = Modules {
++    let mut modules = Modules {
+         list,
+         policy: settings.module_policy,
+     };
+@@ -258,7 +258,72 @@
+         self.list.iter().filter(|module| module.in_force())
+     }
+ 
+-    fn edit_raw(&self, raw: &mut RawConfig) {
++    /// Leaves out what a module gives the profile that the load would refuse, as it refuses the
++    /// whole profile, and notes each on its module.
++    fn keep_readable(&mut self, raw: &RawConfig) {
++        let sets: HashSet<String> = rule_sets(self.in_force())
++            .into_iter()
++            .map(|set| set.name)
++            .chain(raw.rule_providers.keys().cloned())
++            .collect();
++        for module in self.list.iter_mut().filter(|module| module.in_force()) {
++            let network = &mut module.def.network;
++            let at = network.lines.first().copied().unwrap_or(1);
++            let mut refused = Vec::new();
++            let mut keep = |line: u32, problem: Option<String>| {
++                let kept = problem.is_none();
++                refused.extend(problem.map(|detail| RefusedRule { line, detail }));
++                kept
++            };
++            let lists = [
++                (&mut network.nameserver, false),
++                (&mut network.default_nameserver, true),
++            ];
++            for (edit, pure) in lists {
++                if let Some(edit) = edit {
++                    edit.before
++                        .retain(|server| keep(at, bad_server(server, pure)));
++                    edit.after
++                        .retain(|server| keep(at, bad_server(server, pure)));
++                    edit.replace &= !edit.before.is_empty();
++                }
++            }
++            if let Some(edit) = &mut network.fake_ip_filter {
++                edit.before.retain(|item| keep(at, bad_domain(item, &sets)));
++                edit.after.retain(|item| keep(at, bad_domain(item, &sets)));
++            }
++            network.nameserver_policy.retain(|entry| {
++                let server = entry.values.iter().find_map(|item| bad_server(item, false));
++                keep(entry.line, bad_domain(&entry.domain, &sets).or(server))
++            });
++            let mut hosts = raw.hosts.clone();
++            let mut all = hosts.clone();
++            for entry in &network.hosts {
++                all.insert(entry.domain.clone(), json!(entry.values));
++            }
++            let read = crate::hosts::parse_hosts(&all, &mut LoadReport::default());
++            network.hosts.retain(|entry| {
++                let problem = match crate::domain::check(&entry.domain) {
++                    Ok(()) if read.is_ok() => None,
++                    Ok(()) => {
++                        let mut tried = hosts.clone();
++                        tried.insert(entry.domain.clone(), json!(entry.values));
++                        let read = crate::hosts::parse_hosts(&tried, &mut LoadReport::default());
++                        if read.is_ok() {
++                            hosts = tried;
++                        }
++                        read.err().map(|err| err.to_string())
++                    }
++                    Err(fault) => Some(format!("{}: {fault}", entry.domain)),
++                };
++                keep(entry.line, problem)
++            });
++            module.refused_rules.extend(refused);
++        }
++    }
++
++    fn edit_raw(&mut self, raw: &mut RawConfig) {
++        self.keep_readable(raw);
+         let network = merged_network(self.in_force());
+         for (key, edit) in [
+             ("nameserver", &network.nameserver),
+@@ -387,6 +452,31 @@
+         .collect()
+ }
+ 
++fn bad_server(server: &str, pure: bool) -> Option<String> {
++    match crate::dns::parse_upstream(server) {
++        Ok(read) if pure && !read.is_pure_ip() && server != "system://" => {
++            Some(format!("{server} is not an IP address"))
++        }
++        Ok(_) => None,
++        Err(err) => Some(err.to_string()),
++    }
++}
++
++/// A domain, or a list of them, of `rule-set:` names or of `geosite:` codes.
++fn bad_domain(text: &str, sets: &HashSet<String>) -> Option<String> {
++    if let Some(names) = text.strip_prefix("rule-set:") {
++        let unknown = names.split(',').find(|name| !sets.contains(name.trim()))?;
++        return Some(format!("rule-set {unknown} not found"));
++    }
++    if text.starts_with("geosite:") {
++        return None;
++    }
++    text.split(',').find_map(|domain| {
++        let fault = crate::domain::check(domain.trim()).err()?;
++        Some(format!("{domain}: {fault}"))
++    })
++}
++
+ /// Puts `next` after what `merged` edits so far.
+ fn edit_after(merged: &mut Option<ListEdit>, next: &Option<ListEdit>) {
+     if let Some(next) = next {

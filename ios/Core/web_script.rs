@@ -130,10 +130,9 @@ fn compiled(mut setup: Setup) -> Result<Result<ScriptResult, ScriptError>, Setup
     let source = std::str::from_utf8(&setup.program.bytecode).unwrap_or_default();
     match compile_script(source, setup.memory_limit as usize) {
         Ok(bytecode) => {
-            let quantumult = setup.program.quantumult;
             setup.program = Arc::new(Compiled {
                 bytecode,
-                quantumult,
+                ..*setup.program
             });
             Err(setup)
         }
@@ -226,7 +225,7 @@ impl Run {
                 self.piece(from, pending);
             }
             "prelude" => {
-                let layer = if self.program.quantumult {
+                let layer = if lock(&self.setup).quantumult {
                     QUANTUMULT
                 } else {
                     ""
@@ -236,6 +235,14 @@ impl Run {
             "program" => pending.give(TEXT, &[], self.source().as_bytes()),
             "wrapped" => {
                 let source = format!("(function(){{{}\n}})()", self.source());
+                pending.give(TEXT, &[], source.as_bytes());
+            }
+            // One that awaits at its top level, and may return there too.
+            "awaited" => {
+                let source = format!(
+                    "globalThis.__awaited = (async function(){{{}\n}})()",
+                    self.source()
+                );
                 pending.give(TEXT, &[], source.as_bytes());
             }
             "read" => match self.store().read(text) {
