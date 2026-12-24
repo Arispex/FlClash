@@ -58,6 +58,24 @@ void main() {
     },
   );
 
+  test('the system offers every language the app has', () {
+    final declared = RegExp(
+      r'<key>CFBundleLocalizations</key>\s*<array>(.*?)</array>',
+      dotAll: true,
+    ).firstMatch(File('ios/Runner/Info.plist').readAsStringSync());
+    final languages = [
+      for (final match in RegExp(
+        '<string>(.*?)</string>',
+      ).allMatches(declared!.group(1)!))
+        match.group(1)!.split('-').first,
+    ];
+
+    expect(languages, [
+      for (final locale in AppLocalizations.supportedLocales)
+        locale.languageCode,
+    ]);
+  });
+
   for (final locale in AppLocalizations.supportedLocales) {
     test('$locale names the app SwiftFlClash on iOS only', () {
       final upstream = localizationsOf(locale, isIOS: false);

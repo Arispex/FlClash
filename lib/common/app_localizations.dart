@@ -136,7 +136,7 @@ String delayFailureText(int delay, AppLocalizations appLocalizations) {
 }
 
 Locale? getLocaleForString(String? localString) {
-  if (localString == null) return null;
+  if (localString == null || system.isIOS) return null;
   final localSplit = localString.split('_');
   if (localSplit.length == 1) {
     return Locale(localSplit[0]);

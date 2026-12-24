@@ -54,7 +54,7 @@ elsewhere, the right column must still hold:
 | `plugins/native/rust/`, `plugins/setup/setup_hooks/lib/src/target.dart` | what is compiled out for Android is out for iOS too; the iOS targets |
 | `lib/views/about.dart`, `lib/views/tools.dart` | on iOS the title is the bundle's name, SwiftFlClash, the logo is `icon_ios.svg`, the project and Telegram links are the fork's with upstream's project below, the designers of upstream's icon are left out, and nothing offers an update |
 | `lib/common/mitm_trust.dart`, `lib/views/config/mitm_certificate.dart` | iOS gets `IosMitmTrustStore`, its own tip, and no remove button |
-| `lib/common/app_localizations.dart` | text comes from `localizationsOf`; see The App's Name |
+| `lib/common/app_localizations.dart` | text comes from `localizationsOf`, see The App's Name; a saved language is not read on iOS |
 | `lib/bootstrap.dart` | no update check on iOS: it would announce upstream's releases, which have no iOS build |
 | `.github/ISSUE_TEMPLATE/` | the forms ask about iOS only and link to the fork's Telegram group; keep ours, under upstream's file names, which `issue-gate.test.js` reads |
 | `lib/pages/home.dart`, `lib/manager/app_manager.dart`, `lib/manager/theme_manager.dart`, `lib/providers/actions/theme.dart`, `lib/providers/state/navigation.dart`, `lib/views/theme.dart` | the tab bar, below |
@@ -177,6 +177,11 @@ Hidden, because nothing on iOS can carry them out:
 | Always find process, the per-app traffic ranking | the system names no app for a connection. Process and UID rules stay, for profiles shared with other platforms |
 | The redir port | nothing can redirect a connection to it |
 | On-demand, minimize on exit | made for Android and the desktop |
+| Language | the app's page in the system's Settings has it |
+
+`CFBundleLocalizations` in `ios/Runner/Info.plist` puts the language there, and `UIPrefersShowingLanguageSettings` shows it
+to users with one language too. The system restarts the app in the language picked. When upstream adds a language, add it
+to the list: `test/l10n/ios_localizations_test.dart` compares the two.
 
 ## MITM and Scripts
 
@@ -246,7 +251,7 @@ gone when the block is. `flc_file_memory` turns it on before the Core opens; the
 - A phone counts it the same: in the tunnel of an iPhone 18 Pro on iOS 27.3, 12 MiB of the process's own memory added
   12.0 MiB to the footprint, and 16 MiB in a file added nothing.
 - A block that lives for a moment never reaches the disk, and one rewritten all the time for 40 s was written once.
-  Reserving a file's blocks (`F_PREALLOCATE`) wrote every byte out and took 11 ms for 1 MiB, so it only looks for
+  Reserving a file's blocks ahead wrote every byte out and took 11 ms for 1 MiB, so it only looks for
   256 MB of free disk instead.
 - With no file to be had, a full table or little disk, a block comes from the heap as before.
 - Go's memory, for Tailscale, is not in it: its runtime maps its own.
