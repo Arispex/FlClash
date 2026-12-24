@@ -228,7 +228,7 @@ that upstream did the same: read its new code, then bring the patch up to date, 
 | `09-connections` | plain HTTP on listed ports, answers for a host no server has, lenient replies | the same |
 | `10-fields-and-patterns` | quotes and regular expressions as the four apps read them | the same |
 | `11-loon-lines` to `14-surge-lines` | the lines of one format each; `14` has the rules all share | the same |
-| `15-refused-entries` | a module's DNS or host entry the profile refuses goes alone | the same |
+| `15-refused-entries` | a module's DNS or host entry the profile refuses, or a `GEOSITE` category the data lacks, goes alone | the same |
 
 To change one: make a repository of `build/concord/app/concord/crates` outside this one, commit it, edit, then write the
 difference over the patch. `05` to `15` build on each other, so the ones after it may need new context. Unit tests
@@ -271,6 +271,10 @@ for accepts and upstream ignored or ran otherwise.
 - To see whether upstream still needs one, give `mitm.readModule` of upstream's own Core, on a desktop, a module with
   the lines its patch names, and read `ignored` and `issues`. What a rule does shows only in a request.
 - A bad entry costs that entry, never the module or the profile: this is what `13` and `15` are for.
+- For a category, `15` hands the load the names in `GeoSite.dat`. Upstream finds a missing one only as it compiles the
+  rules, refuses the whole profile and then every connection. A profile's own rule is still refused so, and so is a
+  module's when the apply itself has to download the file. To check: a module with `GEOSITE,no-such-code,REJECT`
+  applies, and `mitm.moduleStatus` lists the line under `refusedRules`.
 - An app's own quirk stays with its format. An empty body goes past a Quantumult X script only, and a bare
   `hostname` covers the ports its rules name only there.
 - jq follows jq 1.8: an edit through `null` makes the path, and `del` of several paths takes them from the end.
@@ -278,7 +282,7 @@ for accepts and upstream ignored or ran otherwise.
   `await`, at its top level. Requests past 20 at once wait instead of failing.
 
 Left as upstream has it: `$httpAPI` and `$network` beyond their shape, `?` in `[Host]`,
-a `GEOSITE` code the data lacks, `event-name=notification`, and QUIC, which no module can decrypt here.
+`event-name=notification`, and QUIC, which no module can decrypt here.
 
 ### Scripts in a Web View
 
