@@ -1,5 +1,4 @@
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/models/ios_theme.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -54,7 +53,7 @@ class ThemeSummary extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = context.appLocalizations;
-    final theme = ref.watch(themeSettingProvider).drawn;
+    final theme = ref.watch(themeSettingProvider);
     final scale = MediaQuery.textScalerOf(context).scale(1);
     final colors = context.colorScheme;
     final mobile = ViewScope.isMobileOf(context);
@@ -83,6 +82,9 @@ class ThemeSummary extends ConsumerWidget {
     const width = 120.0;
     const horizontalGap = 20.0;
     final phone = SizedBox(width: width, child: screen);
+    if (system.isIOS) {
+      return Center(child: phone);
+    }
     return Padding(
       padding: context.listInsets.page(),
       child: LayoutBuilder(

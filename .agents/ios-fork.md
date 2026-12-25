@@ -192,6 +192,7 @@ A text scale, font, icon style or glass saved before or brought by a backup is k
 
 The theme mode goes to the system too: `WindowStyle.swift` sets it on the window, or the file and photo pickers would
 stay light over a dark app. The theme page draws the bottom bar floating and of glass, as the system's own always is.
+Its preview stands alone there, as what upstream lists beside it is fixed on iOS or set right below.
 
 ### Script Notifications
 
