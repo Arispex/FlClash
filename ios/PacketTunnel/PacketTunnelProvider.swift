@@ -16,6 +16,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     private var sampler: DispatchSourceTimer?
     private var monitor: NWPathMonitor?
     private var lastUplink: Uplink?
+    private let pathQueue = DispatchQueue(label: "tunnel.path")
+    private var options: TunnelOptions?
+    private var coreIPv6 = true
     private var declaresIPv6 = false
     private var settingsUpdate: Task<Void, Never>?
     private var resolver: SystemResolver?
@@ -75,16 +78,26 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         try await core.call("core.init", ["home": try Shared.home().path])
         try await core.call("network.update", ["dnsServers": [resolver.address]])
         let applied = try await core.call("config.apply", ["source": ["replay": [:] as [String: Any]]], timeout: 45)
-        do { try await core.watchEvents(ScriptNotice.post) } catch {
+        do {
+            try await core.watchEvents { [weak self] event in
+                ScriptNotice.post(event)
+                self?.followIPv6(event)
+            }
+        } catch {
             log.error("events: \(error.localizedDescription, privacy: .public)")
         }
         try await core.call("engine.start")
         let options = try readOptions()
-        declaresIPv6 = await Uplink.current()?.routesIPv6 ?? false
+        await readCoreIPv6()
+        let routed = await Uplink.current()?.routesIPv6 ?? false
+        pathQueue.sync {
+            self.options = options
+            declaresIPv6 = routed && coreIPv6
+        }
         try await setTunnelNetworkSettings(networkSettings(options, ipv6: declaresIPv6))
         try await startTun(options)
         try listen(digest: applied["digest"] as? String)
-        startMonitor(options)
+        startMonitor()
     }
 
     private func readOptions() throws -> TunnelOptions {
@@ -222,24 +235,39 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         sampler = timer
     }
 
-    private func startMonitor(_ options: TunnelOptions) {
+    private func startMonitor() {
         let monitor = Uplink.monitor()
         monitor.pathUpdateHandler = { [weak self] path in
             guard let self, let network = Uplink(path) else { return }
             defer { self.lastUplink = network }
-            self.declare(ipv6: network.routesIPv6, options)
+            self.declareIPv6(through: network)
             guard let last = self.lastUplink else { return }
             let moved = network.replaces(last)
             self.log.notice("network \(last.name, privacy: .public) -> \(network.name, privacy: .public), moved \(moved)")
             self.updateNetwork(moved: moved)
         }
-        monitor.start(queue: DispatchQueue(label: "tunnel.path"))
+        monitor.start(queue: pathQueue)
         self.monitor = monitor
     }
 
+    private func followIPv6(_ event: [String: Any]) {
+        guard event["type"] as? String == "stateChanged", let change = event["change"] as? [String: Any],
+              ["general", "applied"].contains(change["type"] as? String) else { return }
+        Task { await readCoreIPv6() }
+    }
+
+    private func readCoreIPv6() async {
+        guard let ipv6 = try? await core.call("config.general")["ipv6"] as? Bool else { return }
+        pathQueue.sync {
+            coreIPv6 = ipv6
+            if let lastUplink { declareIPv6(through: lastUplink) }
+        }
+    }
+
     /// Apps try IPv6 wherever the tunnel offers it, and some never fall back to IPv4.
-    private func declare(ipv6: Bool, _ options: TunnelOptions) {
-        guard ipv6 != declaresIPv6 else { return }
+    private func declareIPv6(through network: Uplink) {
+        let ipv6 = network.routesIPv6 && coreIPv6
+        guard let options, ipv6 != declaresIPv6 else { return }
         declaresIPv6 = ipv6
         settingsUpdate = Task { [previous = settingsUpdate] in
             await previous?.value

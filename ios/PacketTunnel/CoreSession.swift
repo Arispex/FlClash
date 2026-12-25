@@ -12,6 +12,7 @@ final class CoreSession: @unchecked Sendable {
     private var nextID = 1
     private var pending: [Int: CheckedContinuation<[String: Any], Error>] = [:]
     private var onEvent: (([String: Any]) -> Void)?
+    private static let watched = ["state": true]
 
     func open() throws {
         var options = ConcordIosOptions(
@@ -64,14 +65,14 @@ final class CoreSession: @unchecked Sendable {
 
     func watchEvents(_ handler: @escaping ([String: Any]) -> Void) async throws {
         lock.withLock { onEvent = handler }
-        try await call("events.watch")
+        try await call("events.watch", Self.watched)
     }
 
     private func receiveEvents(_ params: [String: Any]) {
         if params["resync"] as? Bool == true {
             Task { [weak self] in
                 try await Task.sleep(nanoseconds: 1_000_000_000)
-                try await self?.call("events.watch")
+                try await self?.call("events.watch", Self.watched)
             }
             return
         }
