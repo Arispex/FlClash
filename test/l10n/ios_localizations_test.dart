@@ -98,6 +98,15 @@ void main() {
     });
   }
 
+  test('every language names and explains always on', () {
+    final texts = {
+      for (final locale in AppLocalizations.supportedLocales)
+        iosAlwaysOn(localizationsOf(locale, isIOS: true)),
+    };
+
+    expect(texts, hasLength(AppLocalizations.supportedLocales.length));
+  });
+
   test(
     'every language says how to install, trust and remove the certificate',
     () {

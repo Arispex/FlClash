@@ -98,6 +98,57 @@ String iosCertificateTip(AppLocalizations localizations, MitmTrust? trust) {
   };
 }
 
+({String title, String desc}) iosAlwaysOn(
+  AppLocalizations localizations,
+) => switch (localizations) {
+  AppLocalizationsZh() => (
+    title: '始终开启',
+    desc:
+        '始终开启会在 VPN 意外断开或手机重启后，由系统自动重新连接。'
+        '手动停止后不会重连，直到下次启动。',
+  ),
+  AppLocalizationsJa() => (
+    title: '常時オン',
+    desc:
+        '常時オンにすると、VPN が予期せず切断されたときや iPhone の再起動後に、'
+        'システムが自動的に再接続します。手動で停止した場合は、次に開始するまで再接続しません。',
+  ),
+  AppLocalizationsKo() => (
+    title: '항상 켜기',
+    desc:
+        '항상 켜기를 사용하면 VPN이 예기치 않게 끊기거나 휴대폰을 재시동한 후 '
+        '시스템이 자동으로 다시 연결합니다. 직접 중지하면 다음에 시작할 때까지 다시 연결하지 않습니다.',
+  ),
+  AppLocalizationsRu() => (
+    title: 'Всегда включён',
+    desc:
+        'В этом режиме система сама переподключает VPN после неожиданного '
+        'разрыва или перезагрузки телефона. После ручной остановки он не '
+        'переподключается до следующего запуска.',
+  ),
+  AppLocalizationsEs() => (
+    title: 'Siempre activo',
+    desc:
+        'Siempre activo hace que el sistema vuelva a conectar la VPN si se '
+        'corta de forma inesperada o tras reiniciar el teléfono. Si la '
+        'detienes tú, no se reconecta hasta el próximo inicio.',
+  ),
+  AppLocalizationsFr() => (
+    title: 'Toujours actif',
+    desc:
+        'Avec Toujours actif, le système reconnecte le VPN après une coupure '
+        'inattendue ou un redémarrage du téléphone. Si vous l’arrêtez '
+        'vous-même, il ne se reconnecte pas avant le prochain démarrage.',
+  ),
+  _ => (
+    title: 'Always on',
+    desc:
+        'Always on has the system reconnect the VPN after it drops '
+        'unexpectedly or the phone restarts. Once you stop it yourself, it '
+        'stays off until the next start.',
+  ),
+};
+
 mixin _IosName on AppLocalizations {
   String _named(String text) => text.replaceAll(_upstreamName, _iosName);
 

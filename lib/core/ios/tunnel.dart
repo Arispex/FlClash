@@ -89,6 +89,11 @@ class IosTunnel {
 
   Future<void> stop() => _call('stop');
 
+  /// Whether the system starts a tunnel again that ended by itself.
+  Future<bool> alwaysOn() => _call('alwaysOn');
+
+  Future<void> setAlwaysOn(bool value) => _call('setAlwaysOn', value);
+
   Future<TunnelSession> session() async {
     final reply = await _call<Map<Object?, Object?>>('session');
     final path = reply['path'];

@@ -16,6 +16,7 @@ Files only the fork has, which upstream cannot conflict with:
 - `lib/core/ios/`: the Core backend that moves between the app and the extension.
 - `lib/providers/ios_tunnel.dart` and `lib/manager/ios_tunnel_manager.dart`: what the tunnel starts with, and the
   restart offered when that changes; see Settings on iOS.
+- `lib/views/config/ios_always_on.dart`: the switch of Always On; see there.
 - `lib/widgets/app_navigation_dock.dart` and `lib/providers/tab_bar.dart`: the tab bar.
 - `.github/README.md` and its English copy `.github/README_en.md`, which present the fork as SwiftFlClash. GitHub shows
   the first one instead of the root one. Leave the root READMEs to upstream.
@@ -23,7 +24,7 @@ Files only the fork has, which upstream cannot conflict with:
 - `tool/build_ios_core.sh`, `tool/ios_core_manifest.py`, `tool/package_ios.sh`, and the tests in `test/core/ios/`,
   `test/manager/ios_tunnel_manager_test.dart`,
   `test/providers/tab_bar_test.dart`, `test/widgets/app_navigation_dock_test.dart`, `test/views/about_ios_test.dart` and
-  `test/l10n/ios_localizations_test.dart`.
+  `test/l10n/ios_localizations_test.dart`, `test/views/ios_always_on_test.dart`.
 - `lib/common/ios_localizations.dart`: the app's name in its text, and how to install the MITM certificate.
 - `lib/common/ios_certificate.dart`: the MITM certificate's trust and install.
 - `ios/Host/AppIcon.icon` and `assets/images/icon_ios.svg`: the logo.
@@ -177,8 +178,22 @@ Hidden, because nothing on iOS can carry them out:
 |---|---|
 | Always find process, the per-app traffic ranking | the system names no app for a connection. Process and UID rules stay, for profiles shared with other platforms |
 | The redir port | nothing can redirect a connection to it |
-| On-demand, minimize on exit | made for Android and the desktop |
+| On-demand, minimize on exit | made for Android and the desktop. Always On stands where on-demand does |
 | Language | the app's page in the system's Settings has it |
+
+### Always On
+
+A switch of the fork's own, next to auto run. The system then starts the tunnel again when it ends by itself: killed at
+the memory limit, after a restart of the phone, after an update of the app.
+
+- `OnDemand.swift` keeps the wish in the app's own defaults and saves it as a rule that always connects. The rule stays
+  with the VPN configuration, where the Control Center toggle finds it.
+- `isOnDemandEnabled` is on only while the VPN is. A stop in the app or in Control Center turns it off first, or the
+  system would undo the stop; a start turns it on once the tunnel is up, or the system would retry one that cannot start.
+- The app follows a tunnel that ended by itself with a stop of its own run. `stopTunnel` in `backend.dart` keeps that one
+  from the system, and reports the tunnel again when it was back before the app had left it.
+  iOS reports one end several times, once per manager loaded; a second stop would pass for the user's.
+- The simulator has no VPN. On a phone, kill the tunnel's process and see it return.
 
 `CFBundleLocalizations` in `ios/Runner/Info.plist` puts the language there, and `UIPrefersShowingLanguageSettings` shows it
 to users with one language too. The system restarts the app in the language picked. When upstream adds a language, add it
@@ -441,6 +456,6 @@ for the Android tile and carries its own strings, in the app's languages.
 
 - The extension is killed at 50 MiB. After a Concord update, try a large rule set on a phone; the measured sizes are in
   `architecture.md`.
-- Links that import a profile and on-demand rules are not wired up on iOS.
+- Links that import a profile and rules by network are not wired up on iOS.
 - The iPad layout has never been run.
 - The app and the extension each carry a copy of the Core. That is about half the app's size and has been accepted.

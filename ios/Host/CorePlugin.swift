@@ -38,6 +38,10 @@ final class CorePlugin {
         case "status": return Self.name(try await loaded()?.connection.status ?? .invalid)
         case "start": try await start(options: arguments as? String)
         case "stop": try await stop()
+        case "alwaysOn": return OnDemand.isWanted
+        case "setAlwaysOn":
+            manager = nil
+            try await OnDemand.want(arguments as? Bool ?? false, loaded())
         case Shared.messageSession, Shared.messageMemory: return try await ask(method)
         default: return FlutterMethodNotImplemented
         }
@@ -111,7 +115,7 @@ final class CorePlugin {
     private func start(options: String?) async throws {
         manager = nil
         let manager = try await loaded() ?? NETunnelProviderManager()
-        if manager.connection.status == .connected { return }
+        if manager.connection.status == .connected { return await OnDemand.resume(manager) }
         let settings = NETunnelProviderProtocol()
         settings.providerBundleIdentifier = Bundle.main.bundleIdentifier! + ".tunnel"
         settings.serverAddress = "SwiftFlClash"
@@ -119,6 +123,8 @@ final class CorePlugin {
         manager.protocolConfiguration = settings
         manager.localizedDescription = "SwiftFlClash"
         manager.isEnabled = true
+        manager.onDemandRules = OnDemand.rules
+        manager.isOnDemandEnabled = false
         try await manager.saveToPreferences()
         // A manager saved for the first time starts only after it is loaded again.
         try await manager.loadFromPreferences()
@@ -129,7 +135,7 @@ final class CorePlugin {
         while Date() < deadline {
             try await Task.sleep(nanoseconds: 100_000_000)
             switch manager.connection.status {
-            case .connected: return
+            case .connected: return await OnDemand.resume(manager)
             case .connecting: began = true
             case .disconnected where began:
                 throw await Self.lastError(manager.connection) ?? CoreError("the tunnel ended while starting")
@@ -141,7 +147,10 @@ final class CorePlugin {
     }
 
     private func stop() async throws {
-        guard let connection = try await loaded()?.connection else { return }
+        manager = nil
+        guard let manager = try await loaded() else { return }
+        try await OnDemand.pause(manager)
+        let connection = manager.connection
         connection.stopVPNTunnel()
         let deadline = Date().addingTimeInterval(Self.stopTimeout)
         while connection.status != .disconnected && connection.status != .invalid {

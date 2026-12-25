@@ -41,8 +41,20 @@ struct SetVPNIntent: SetValueIntent {
 
     func perform() async throws -> some IntentResult {
         guard let vpn = try await savedVPN() else { throw ControlError.notSetUp }
-        if value { try await start(vpn) } else { vpn.connection.stopVPNTunnel() }
+        if value {
+            try await start(vpn)
+            if vpn.onDemandRules?.isEmpty == false { try? await setOnDemand(vpn, true) }
+        } else {
+            try await setOnDemand(vpn, false)
+            vpn.connection.stopVPNTunnel()
+        }
         return .result()
+    }
+
+    private func setOnDemand(_ vpn: NETunnelProviderManager, _ on: Bool) async throws {
+        guard vpn.isOnDemandEnabled != on else { return }
+        vpn.isOnDemandEnabled = on
+        try await vpn.saveToPreferences()
     }
 
     /// Waits for the outcome, so that a tunnel that fails to start turns the toggle back off.

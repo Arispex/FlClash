@@ -1,10 +1,12 @@
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/ios_localizations.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/mitm.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/views/config/ios_always_on.dart';
 import 'package:fl_clash/views/config/on_demand.dart';
 import 'package:fl_clash/views/config/override.dart';
 import 'package:fl_clash/views/config/user_agents.dart';
@@ -283,7 +285,9 @@ class GeneralView extends ConsumerWidget {
         select: (state) => state.autoRun,
         update: (state, value) => state.copyWith(autoRun: value),
       ),
-      if (!system.isIOS) ...[
+      if (system.isIOS)
+        const IosAlwaysOnItem()
+      else ...[
         ListItem.open(
           title: Text(appLocalizations.onDemand),
           widget: const OnDemandView(),
@@ -427,7 +431,10 @@ class GeneralView extends ConsumerWidget {
           generateSection(
             title: appLocalizations.startupAndBackground,
             items: _startupItems(appLocalizations),
-            footer: appLocalizations.autoRunDesc,
+            footer: [
+              appLocalizations.autoRunDesc,
+              if (system.isIOS) iosAlwaysOn(appLocalizations).desc,
+            ].join('\n'),
           ),
           generateSection(
             title: appLocalizations.requests,

@@ -292,6 +292,30 @@ void main() {
     expect((await stopped as TunnelStopped).error, 'jetsam');
   });
 
+  test('leaves a tunnel that ended by itself to the system', () async {
+    await core.start();
+    await core.startTunnel('{}');
+    final changes = <TunnelChange>[];
+    core.changes.listen(changes.add);
+    running = false;
+    // iOS tells every loaded manager, so one end arrives several times.
+    await report('disconnected');
+    await report('disconnected');
+    await pumpEventQueue();
+    expect(changes, [isA<TunnelStopped>()]);
+    calls.clear();
+
+    running = true;
+    final started = core.changes.first;
+    await core.stopTunnel();
+
+    expect(calls, isNot(contains('stop')));
+    expect(await started, isA<TunnelStarted>());
+    await core.startTunnel('{}');
+    await core.stopTunnel();
+    expect(calls, contains('stop'));
+  });
+
   test('says nothing of the start and the stop it made', () async {
     await core.start();
     final changes = <TunnelChange>[];

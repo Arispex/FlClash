@@ -63,6 +63,8 @@ class IosCore extends CoreBackend {
   Future<CoreLifecycleResult>? _closing;
   Future<void> _last = Future.value();
   bool _idled = false;
+  bool _ended = false;
+  String? _token;
   int _revision = 0;
 
   factory IosCore() => _instance ??= IosCore._create();
@@ -177,11 +179,14 @@ class IosCore extends CoreBackend {
 
   Future<CoreMove?> stopTunnel() => _run(() async {
     final wasOnTunnel = _frames.onTunnel;
+    final ended = _ended;
+    _ended = false;
     if (wasOnTunnel) {
       _frames.disconnect();
     }
     try {
-      await _tunnel.stop();
+      // A stop is the user's, and would keep the system from starting it again.
+      if (!ended) await _tunnel.stop();
     } catch (_) {
       if (wasOnTunnel) {
         await _joinTunnel();
@@ -192,6 +197,9 @@ class IosCore extends CoreBackend {
       return null;
     }
     await _joinApp();
+    if (ended && await _tunnel.isRunning()) {
+      _changes.add(const TunnelStarted());
+    }
     return (digest: null, sameCore: false);
   });
 
@@ -203,7 +211,10 @@ class IosCore extends CoreBackend {
     }
     _frames.connectTunnel(core);
     _tunnelOptions.value = session.options;
-    return (digest: session.digest, sameCore: false);
+    final sameCore = session.token == _token;
+    _token = session.token;
+    _ended = false;
+    return (digest: session.digest, sameCore: sameCore);
   }
 
   /// Moved to a home of its own first, so the empty profile is not what the
@@ -239,6 +250,7 @@ class IosCore extends CoreBackend {
     await _tunnel.startCore();
     _frames.connectApp();
     _tunnelOptions.value = null;
+    _token = null;
     if (_idled) {
       await api.init(home: await _homePath());
       _idled = false;
@@ -270,7 +282,9 @@ class IosCore extends CoreBackend {
         if (status.running && !_frames.onTunnel) {
           _changes.add(const TunnelStarted());
         } else if (!status.running &&
+            !_ended &&
             (_frames.onTunnel || _frames.generation == null)) {
+          _ended = true;
           _changes.add(TunnelStopped(status.error));
         }
       }),
@@ -287,8 +301,7 @@ class IosCore extends CoreBackend {
           return;
         }
         try {
-          final move = await _joinTunnel();
-          _changes.add(TunnelRejoined((digest: move.digest, sameCore: true)));
+          _changes.add(TunnelRejoined(await _joinTunnel()));
         } catch (error) {
           // A tunnel that is ending says so a moment after its socket closes.
           await Future<void>.delayed(_endingTunnel);
