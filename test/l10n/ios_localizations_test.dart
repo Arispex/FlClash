@@ -58,22 +58,40 @@ void main() {
     },
   );
 
-  test('the system offers every language the app has', () {
+  test('the system offers and asks in every language the app has', () {
+    final plist = File('ios/Runner/Info.plist').readAsStringSync();
     final declared = RegExp(
       r'<key>CFBundleLocalizations</key>\s*<array>(.*?)</array>',
       dotAll: true,
-    ).firstMatch(File('ios/Runner/Info.plist').readAsStringSync());
+    ).firstMatch(plist);
     final languages = [
       for (final match in RegExp(
         '<string>(.*?)</string>',
       ).allMatches(declared!.group(1)!))
-        match.group(1)!.split('-').first,
+        match.group(1)!,
     ];
 
-    expect(languages, [
-      for (final locale in AppLocalizations.supportedLocales)
-        locale.languageCode,
-    ]);
+    expect(
+      [for (final language in languages) language.split('-').first],
+      [
+        for (final locale in AppLocalizations.supportedLocales)
+          locale.languageCode,
+      ],
+    );
+
+    final catalog = jsonDecode(
+      File('ios/Host/InfoPlist.xcstrings').readAsStringSync(),
+    );
+    final asked = {
+      for (final MapEntry(:key, :value) in (catalog['strings'] as Map).entries)
+        key: (value['localizations'] as Map).keys.toSet(),
+    };
+    expect(asked, {
+      for (final match in RegExp(
+        '<key>(NS.*?UsageDescription)</key>',
+      ).allMatches(plist))
+        match.group(1): languages.toSet(),
+    });
   });
 
   for (final locale in AppLocalizations.supportedLocales) {

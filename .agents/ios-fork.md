@@ -215,6 +215,9 @@ the memory limit, after a restart of the phone, after an update of the app.
 to users with one language too. The system restarts the app in the language picked. When upstream adds a language, add it
 to the list: `test/l10n/ios_localizations_test.dart` compares the two.
 
+What the system shows as it asks for the camera or the photos is in `ios/Host/InfoPlist.xcstrings`, in the same
+languages; the test compares these as well. `Info.plist` keeps the English text for any other language.
+
 ## MITM and Scripts
 
 Upstream's iOS library has neither: `HostProfile::ios()` sets `mitm: false`, and `bins/ios` leaves out the engine's
