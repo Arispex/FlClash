@@ -706,14 +706,12 @@
      // `Program::run` keeps it within a script slot, which is a `usize`.
 --- a/crates/mitm/src/script.rs
 +++ b/crates/mitm/src/script.rs
-@@ -10,7 +10,9 @@
+@@ -10,7 +10,7 @@
  use bytes::Bytes;
  use concord_common::sync::lock;
  use concord_common::{BoxStream, ScriptNotification, Tasks};
 -use concord_config::mitm::{IssueKind, LineError, ScriptBodyMode, ScriptDef};
-+use concord_config::mitm::{
-+    IssueKind, LineError, ScriptApp, ScriptBodyMode, ScriptDef, ScriptOrigin,
-+};
++use concord_config::mitm::{IssueKind, LineError, ScriptBodyMode, ScriptDef, ScriptOrigin};
  
  pub use concord_config::mitm::{
      EVENT_ENGINE_STARTED, EVENT_NETWORK_CHANGED, EVENT_PROFILE_RELOADED, ScriptKind,
@@ -751,22 +749,6 @@
      pub kind: ScriptKind,
      pattern: Option<Pattern>,
      pub(crate) conditions: HeadConditions,
-@@ -441,7 +447,14 @@
-         } else {
-             MAX_SCRIPT_TIMEOUT
-         };
--        let timeout = def.timeout.map_or(DEFAULT_SCRIPT_TIMEOUT, |seconds| {
-+        let unsaid = match (def.origin.app, def.kind.is_task()) {
-+            (ScriptApp::Loon, _) => Duration::from_secs(10),
-+            (ScriptApp::Stash, true) => Duration::from_secs(30),
-+            // Its own requests alone may take ten seconds each.
-+            (ScriptApp::QuantumultX | ScriptApp::QuantumultXEcho, _) => Duration::from_secs(30),
-+            _ => DEFAULT_SCRIPT_TIMEOUT,
-+        };
-+        let timeout = def.timeout.map_or(unsaid, |seconds| {
-             Duration::from_secs_f64(seconds.min(limit.as_secs_f64()))
-         });
-         let (program, key) =
 @@ -449,6 +462,7 @@
          Ok(Script {
              name: def.name.clone(),
