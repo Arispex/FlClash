@@ -301,6 +301,8 @@ stay in QuickJS: they run in the app.
 - A script whose text has `DOMParser` runs in a frame of a second web view, as a worker has no document; see Scripts
   That Parse Pages.
 - A timer goes through a message first: WebKit makes a hidden page's timer that some ten others led to wait a second.
+- The call that starts a run has its answer when the run ends. Without a call to answer WebKit suspends the page, and a
+  script that only waits then sleeps on: in the simulator a timer of 3 s had not fired after 12.
 - When upstream changes `quickjs/`, compare the natives `install` sets in `run.rs`, its limits and its messages with
   `script_worker.js`.
 - A script upstream's engine refuses at load is still refused: it compiles each one, then keeps the source. A script

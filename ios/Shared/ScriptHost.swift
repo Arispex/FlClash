@@ -56,7 +56,7 @@ final class ScriptHost: NSObject, WKURLSchemeHandler, WKNavigationDelegate {
 
     private func begin(_ run: UInt64) {
         guard documents else {
-            web?.evaluateJavaScript("start('\(run)')")
+            web?.callAsyncJavaScript("await start(run)", arguments: ["run": String(run)], in: nil, in: .page)
             return
         }
         waiting.insert(run)

@@ -6,15 +6,19 @@
     runs.get(run)?.();
     runs.delete(run);
   };
-  const start = (run) => {
+  // Settles when the run ends: WebKit may suspend a page nothing waits for, and a script's timers with it.
+  const start = (run) => new Promise((ended) => {
     const worker = new Worker('/worker', { name: run });
     worker.onmessage = () => stop(run);
     worker.onerror = (event) => {
       fetch(`/fail/${run}`, { method: 'POST', body: event.message || 'the script did not start' });
       stop(run);
     };
-    runs.set(run, () => worker.terminate());
-  };
+    runs.set(run, () => {
+      worker.terminate();
+      ended();
+    });
+  });
   // For a script that needs a document.
   const show = (run) => {
     const frame = document.createElement('iframe');
