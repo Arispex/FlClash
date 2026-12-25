@@ -1,4 +1,7 @@
 import 'package:fl_clash/common/constant.dart';
+import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/models/ios_theme.dart';
+import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/views/theme_color.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -9,6 +12,21 @@ import 'package:flutter_test/flutter_test.dart';
 import '../helpers/test_app.dart';
 
 void main() {
+  test('settings the theme page leaves out on iOS are drawn as default', () {
+    const saved = ThemeProps(
+      primaryColor: 0xFF0000FF,
+      pureBlack: true,
+      filledPrefixIcons: true,
+      liquidGlass: LiquidGlassMode.ultra,
+      textScale: TextScale(enable: true, scale: 0.8),
+      fontFamily: 'Georgia',
+    );
+    expect(
+      saved.asOnIos,
+      const ThemeProps(primaryColor: 0xFF0000FF, pureBlack: true),
+    );
+  });
+
   Future<void> pumpColors(WidgetTester tester, List<int> colors) async {
     final container = ProviderContainer();
     addTearDown(container.dispose);

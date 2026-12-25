@@ -1,5 +1,6 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart' show ViewMode;
+import 'package:fl_clash/models/ios_theme.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
@@ -20,7 +21,7 @@ final _appThemes = <Brightness, ({Object inputs, ThemeData theme})>{};
 ThemeData watchAppTheme(WidgetRef ref, Brightness brightness) {
   final locale = ref.watch(appSettingProvider.select((state) => state.locale));
   final fontFamily = ref.watch(
-    themeSettingProvider.select((state) => state.fontFamily),
+    themeSettingProvider.select((state) => state.drawn.fontFamily),
   );
   final colorScheme = ref.watch(genColorSchemeProvider(brightness));
   final locales = [
@@ -126,7 +127,7 @@ class AppViewScope extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isMobile = getViewMode(size.width) == ViewMode.mobile;
     final filledPrefixIcons = ref.watch(
-      themeSettingProvider.select((state) => state.filledPrefixIcons),
+      themeSettingProvider.select((state) => state.drawn.filledPrefixIcons),
     );
     return ViewScope(
       size: size,

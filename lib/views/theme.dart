@@ -40,16 +40,18 @@ class ThemeView extends StatelessWidget {
           ],
           const _TabAnimationItem(),
           const SizedBox(height: infoSectionSpacing),
-          const _LiquidGlassItem(),
-          const SizedBox(height: infoSectionSpacing),
+          if (!system.isIOS) ...const [
+            _LiquidGlassItem(),
+            SizedBox(height: infoSectionSpacing),
+          ],
           if (system.isMacOS || system.isWindows) ...const [
             _SidebarBlurItem(),
             SizedBox(height: infoSectionSpacing),
           ],
-          const _FilledPrefixIconsItem(),
-          const SizedBox(height: infoSectionSpacing),
-          const _FontFamilyItem(),
           if (!system.isIOS) ...const [
+            _FilledPrefixIconsItem(),
+            SizedBox(height: infoSectionSpacing),
+            _FontFamilyItem(),
             SizedBox(height: infoSectionSpacing),
             ThemeTextScaleItem(),
           ],

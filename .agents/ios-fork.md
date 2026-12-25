@@ -173,7 +173,7 @@ stays 9000, as in older installs and backups of other platforms, so a 9000 typed
 The tunnel stays the default route of each family it takes any of, and names what it leaves out as excluded routes.
 `0.0.0.0/8`, `fe80::/10` and `ff00::/8` are never named: the system keeps them off a VPN by itself.
 
-Hidden, because nothing on iOS can carry them out:
+Hidden, most because nothing on iOS can carry them out:
 
 | Setting | Why |
 |---|---|
@@ -182,9 +182,13 @@ Hidden, because nothing on iOS can carry them out:
 | On-demand, minimize on exit | made for Android and the desktop. |
 | Auto run | it acts only as the app opens anew, and would undo a stop. `restoreService` ignores it, since a backup may carry it; Always On stands in its place |
 | Language | the app's page in the system's Settings has it |
-| Text scale | the system's text size counts, with the one it keeps for a single app. A scale saved before or brought by a backup is not read |
+| Text scale | the system's text size counts, with the one it keeps for a single app |
+| Font, filled list icons, liquid glass | a choice of the fork's: the defaults look most like iOS |
 | The theme color that follows the system | iOS has no accent color to follow. One saved before counts as the default color |
 | The `PRE` corner banner | the fork builds as `pre` for good, so it would mark every release. `DEBUG` and `DEVELOPER` still show |
+
+A text scale, font, icon style or glass saved before or brought by a backup is kept but not drawn: `asOnIos` in
+`lib/models/ios_theme.dart` puts the defaults in their place.
 
 The theme mode goes to the system too: `WindowStyle.swift` sets it on the window, or the file and photo pickers would
 stay light over a dark app. The theme page draws the bottom bar floating and of glass, as the system's own always is.
