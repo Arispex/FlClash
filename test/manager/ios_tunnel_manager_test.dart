@@ -42,6 +42,7 @@ void main() {
     module = MitmModule(id: 1, name: 'm', lastUpdateTime: DateTime(2026));
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
+          if (call.method == 'alwaysOn') return true;
           asked.add(call.method);
           return null;
         });
@@ -84,6 +85,11 @@ void main() {
   }
 
   Finder tip() => find.text(currentAppLocalizations.vpnConfigChangeDetected);
+
+  testWidgets('always on is known before its page opens', (tester) async {
+    await pumpManager(tester);
+    expect(container.read(iosAlwaysOnProvider).value, isTrue);
+  });
 
   testWidgets('a changed option offers a restart that runs once', (
     tester,

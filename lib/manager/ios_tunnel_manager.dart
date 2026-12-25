@@ -44,6 +44,8 @@ class _IosTunnelManagerState extends ConsumerState<IosTunnelManager> {
   @override
   void initState() {
     super.initState();
+    // Read ahead, or its switch would open as off and then turn on.
+    ref.read(iosAlwaysOnProvider);
     ref.listenManual(_restartTargetProvider, (previous, next) {
       if (next != null && next != previous) {
         _offerRestart(next);
