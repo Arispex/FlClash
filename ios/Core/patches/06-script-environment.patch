@@ -717,15 +717,6 @@
  
  pub use concord_config::mitm::{
      EVENT_ENGINE_STARTED, EVENT_NETWORK_CHANGED, EVENT_PROFILE_RELOADED, ScriptKind,
-@@ -26,7 +28,7 @@
- use crate::view::{LineView, ScriptView, ScriptViewKind};
- 
- pub(crate) const DEFAULT_SCRIPT_TIMEOUT: Duration = Duration::from_secs(5);
--const MAX_SCRIPT_TIMEOUT: Duration = Duration::from_secs(60);
-+const MAX_SCRIPT_TIMEOUT: Duration = Duration::from_secs(300);
- const MAX_TASK_TIMEOUT: Duration = Duration::from_secs(3600);
- 
- /// Header names in their canonical spelling, each with every value it carries.
 @@ -70,7 +72,8 @@
  
  #[async_trait]

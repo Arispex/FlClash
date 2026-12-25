@@ -95,23 +95,6 @@
      match data {
          [cmf, flg, ..] => cmf & 0x0f == 8 && (u16::from(*cmf) << 8 | u16::from(*flg)) % 31 == 0,
          _ => false,
---- a/crates/mitm/src/clienthello.rs
-+++ b/crates/mitm/src/clienthello.rs
-@@ -133,10 +133,12 @@
-     }
- }
- 
--/// Grows a ClientHello buffer to hold `need` bytes, charging its capacity first.
-+/// Grows a ClientHello buffer to hold `need` bytes, charging its capacity first. A pool the bodies
-+/// have filled does not turn a connection away: a hello is small, and it stays undecrypted for good.
- fn reserve(buf: &mut Vec<u8>, need: usize, lease: &mut BodyLease) -> Result<(), HelloError> {
-     reserve_charged(buf, need, MAX_CLIENT_HELLO_LEN, |target| {
--        lease.ensure(target)
-+        let _ = lease.ensure(target);
-+        true
-     })
-     .then_some(())
-     .ok_or(HelloError::OverBudget)
 --- a/crates/mitm/src/forward.rs
 +++ b/crates/mitm/src/forward.rs
 @@ -32,6 +32,9 @@
