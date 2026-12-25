@@ -24,7 +24,8 @@ Files only the fork has, which upstream cannot conflict with:
 - `tool/build_ios_core.sh`, `tool/ios_core_manifest.py`, `tool/package_ios.sh`, and the tests in `test/core/ios/`,
   `test/manager/ios_tunnel_manager_test.dart`,
   `test/providers/tab_bar_test.dart`, `test/widgets/app_navigation_dock_test.dart`, `test/views/about_ios_test.dart` and
-  `test/l10n/ios_localizations_test.dart`, `test/views/ios_always_on_test.dart`.
+  `test/l10n/ios_localizations_test.dart`, `test/views/ios_always_on_test.dart`,
+  `test/providers/ios_auto_run_test.dart`.
 - `lib/common/ios_localizations.dart`: the app's name in its text, and how to install the MITM certificate.
 - `lib/common/ios_certificate.dart`: the MITM certificate's trust and install.
 - `ios/Host/AppIcon.icon` and `assets/images/icon_ios.svg`: the logo.
@@ -37,7 +38,7 @@ elsewhere, the right column must still hold:
 
 | File | What must survive |
 |---|---|
-| `lib/providers/actions/setup.dart` | `setListening` starts and stops the tunnel through `iosCore`, with `iosTunnelOptionsProvider`; `restoreService` asks it for a run in progress; `_follow` adopts the Core that took over; no apply is split between the two Cores |
+| `lib/providers/actions/setup.dart` | `setListening` starts and stops the tunnel through `iosCore`, with `iosTunnelOptionsProvider`; `restoreService` asks it for a run in progress, and ignores auto run; `_follow` adopts the Core that took over; no apply is split between the two Cores |
 | `lib/enum/enum.dart` | `SupportPlatform` has `IOS`, and the current platform resolves to it |
 | `lib/models/config.dart` | the default dashboard is the phone's on `isMobile` |
 | `lib/core/controller.dart` | the backend falls to `iosBackend` before the desktop one; on iOS the preload waits for the apply |
@@ -178,12 +179,13 @@ Hidden, because nothing on iOS can carry them out:
 |---|---|
 | Always find process, the per-app traffic ranking | the system names no app for a connection. Process and UID rules stay, for profiles shared with other platforms |
 | The redir port | nothing can redirect a connection to it |
-| On-demand, minimize on exit | made for Android and the desktop. Always On stands where on-demand does |
+| On-demand, minimize on exit | made for Android and the desktop. |
+| Auto run | it acts only as the app opens anew, and would undo a stop. `restoreService` ignores it, since a backup may carry it; Always On stands in its place |
 | Language | the app's page in the system's Settings has it |
 
 ### Always On
 
-A switch of the fork's own, next to auto run. The system then starts the tunnel again when it ends by itself: killed at
+A switch of the fork's own, in place of auto run and on-demand. The system then starts the tunnel again when it ends by itself: killed at
 the memory limit, after a restart of the phone, after an update of the app.
 
 - `OnDemand.swift` keeps the wish in the app's own defaults and saves it as a rule that always connects. The rule stays

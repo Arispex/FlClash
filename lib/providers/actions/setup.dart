@@ -119,8 +119,9 @@ class SetupAction extends _$SetupAction
   /// Without a service or a tunnel to have kept a run, only auto-run asks for one.
   @protected
   Future<int?> restoreService(bool autoRun) async {
-    final since = await _core.iosCore?.runningSince();
-    return since?.millisecondsSinceEpoch ?? (autoRun ? 0 : null);
+    final ios = _core.iosCore;
+    final since = await ios?.runningSince();
+    return since?.millisecondsSinceEpoch ?? (autoRun && ios == null ? 0 : null);
   }
 
   @protected

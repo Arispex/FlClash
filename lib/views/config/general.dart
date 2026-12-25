@@ -280,14 +280,14 @@ class GeneralView extends ConsumerWidget {
           select: (state) => state.silentLaunch,
           update: (state, value) => state.copyWith(silentLaunch: value),
         ),
-      _appSettingToggle(
-        title: (l) => l.autoRun,
-        select: (state) => state.autoRun,
-        update: (state, value) => state.copyWith(autoRun: value),
-      ),
       if (system.isIOS)
         const IosAlwaysOnItem()
       else ...[
+        _appSettingToggle(
+          title: (l) => l.autoRun,
+          select: (state) => state.autoRun,
+          update: (state, value) => state.copyWith(autoRun: value),
+        ),
         ListItem.open(
           title: Text(appLocalizations.onDemand),
           widget: const OnDemandView(),
@@ -431,10 +431,9 @@ class GeneralView extends ConsumerWidget {
           generateSection(
             title: appLocalizations.startupAndBackground,
             items: _startupItems(appLocalizations),
-            footer: [
-              appLocalizations.autoRunDesc,
-              if (system.isIOS) iosAlwaysOn(appLocalizations).desc,
-            ].join('\n'),
+            footer: system.isIOS
+                ? iosAlwaysOn(appLocalizations).desc
+                : appLocalizations.autoRunDesc,
           ),
           generateSection(
             title: appLocalizations.requests,
