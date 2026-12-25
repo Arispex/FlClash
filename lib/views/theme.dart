@@ -49,8 +49,10 @@ class ThemeView extends StatelessWidget {
           const _FilledPrefixIconsItem(),
           const SizedBox(height: infoSectionSpacing),
           const _FontFamilyItem(),
-          const SizedBox(height: infoSectionSpacing),
-          const ThemeTextScaleItem(),
+          if (!system.isIOS) ...const [
+            SizedBox(height: infoSectionSpacing),
+            ThemeTextScaleItem(),
+          ],
         ],
       ),
     );

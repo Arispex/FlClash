@@ -176,7 +176,7 @@ class ApplicationState extends ConsumerState<Application> {
           themeMode: themeProps.themeMode,
           theme: watchAppTheme(ref, Brightness.light),
           darkTheme: watchAppTheme(ref, Brightness.dark),
-          textScale: textScale.enable ? textScale.scale : null,
+          textScale: textScale.enable && !system.isIOS ? textScale.scale : null,
           minTextScale: minTextScale,
           maxTextScale: maxTextScale,
           liquidGlass: switch (themeProps.liquidGlass) {

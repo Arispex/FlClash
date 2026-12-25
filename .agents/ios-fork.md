@@ -182,6 +182,7 @@ Hidden, because nothing on iOS can carry them out:
 | On-demand, minimize on exit | made for Android and the desktop. |
 | Auto run | it acts only as the app opens anew, and would undo a stop. `restoreService` ignores it, since a backup may carry it; Always On stands in its place |
 | Language | the app's page in the system's Settings has it |
+| Text scale | the system's text size counts, with the one it keeps for a single app. A scale saved before or brought by a backup is not read |
 
 ### Script Notifications
 
