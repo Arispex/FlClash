@@ -146,7 +146,10 @@ class AppEnvManager extends ConsumerWidget {
     if (!globalState.isPre) {
       return null;
     }
-    return kDebugMode ? 'DEBUG' : globalState.appEnv.toUpperCase();
+    if (kDebugMode) {
+      return 'DEBUG';
+    }
+    return system.isIOS ? null : globalState.appEnv.toUpperCase();
   }
 
   @override
