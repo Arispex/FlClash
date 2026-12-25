@@ -218,7 +218,6 @@ that upstream did the same: read its new code, then bring the patch up to date, 
 | Patch | What it is for | Drop it when |
 |---|---|---|
 | `01-scripts-in-web-view` | Scripts in a Web View, below | upstream runs scripts outside the tunnel's process |
-| `02-mitm-by-tls-hello` | The host in the TLS hello | upstream finds the listed host by the check below |
 | `03-stash-inline-scripts` | Stash told from Surge | upstream reads the module of the check below as `stash` |
 | `04-protocol-rules` | `PROTOCOL,TLS` and `PROTOCOL,HTTP` | upstream reads both by the check below |
 | `05-script-requests` | `$httpClient` and `$task.fetch` | see Modules of Four Apps |
@@ -236,12 +235,6 @@ difference over the patch. `05` to `16` build on each other, so the ones after i
 stay out of the patches: upstream's own fail where a patch changes what they pin.
 
 To drop one, delete its file, its row and its text here, then build and check again.
-
-**The host in the TLS hello.** A connection to an address goes by the name last resolved to it, and hosts behind one CDN
-share their addresses: `app.bilibili.com` went by its alias `a.w.bilicdn1.com`, was not on a module's list and passed
-undecrypted until another lookup replaced the name. The change reads the TLS hello of every connection to an address on
-port 443, and matches the list to the host in it. To check: resolve a host that is not listed, then ask a listed one at
-the same address.
 
 **Stash told from Surge.** Upstream takes any text with a line from `[` to `]` for a Surge module. A Stash override that
 carries its script inline may have such a line of JavaScript, and then nothing of it was read. The change asks for one
@@ -286,6 +279,10 @@ for accepts and upstream ignored or ran otherwise.
 
 Left as upstream has it: `$httpAPI` and `$network` beyond their shape, `?` in `[Host]`,
 `event-name=notification`, and QUIC, which no module can decrypt here.
+
+Also left: in `redir-host` mode a connection goes by the name last resolved to its address, so a listed host that shares
+one with another may pass undecrypted, and a module works by turns. The profile's `fake-ip` mode or its sniffer, with
+`force-dns-mapping`, is the answer, not a patch.
 
 ### Scripts in a Web View
 
