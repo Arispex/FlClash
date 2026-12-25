@@ -183,6 +183,10 @@ Hidden, because nothing on iOS can carry them out:
 | Auto run | it acts only as the app opens anew, and would undo a stop. `restoreService` ignores it, since a backup may carry it; Always On stands in its place |
 | Language | the app's page in the system's Settings has it |
 | Text scale | the system's text size counts, with the one it keeps for a single app. A scale saved before or brought by a backup is not read |
+| The theme color that follows the system | iOS has no accent color to follow. One saved before counts as the default color |
+
+The theme mode goes to the system too: `WindowStyle.swift` sets it on the window, or the file and photo pickers would
+stay light over a dark app. The theme page draws the bottom bar floating and of glass, as the system's own always is.
 
 ### Script Notifications
 

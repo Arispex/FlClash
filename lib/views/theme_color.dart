@@ -13,12 +13,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'theme_preview.dart';
 
+/// The system's own bar on iOS always floats, and always is glass.
 final themeFloatingBarProvider = appSettingProvider.select(
-  (state) => state.floatingNavigationBar,
+  (state) => system.isIOS || state.floatingNavigationBar,
 );
 
 final themeLiquidGlassProvider = themeSettingProvider.select(
-  (state) => state.liquidGlass != LiquidGlassMode.none,
+  (state) => system.isIOS || state.liquidGlass != LiquidGlassMode.none,
 );
 
 IconButtonData themeResetAction(
@@ -31,7 +32,9 @@ IconButtonData themeResetAction(
 );
 
 class ThemePrimaryColorItem extends ConsumerWidget {
-  const ThemePrimaryColorItem({super.key});
+  const ThemePrimaryColorItem({super.key, this.hasSystemColor = true});
+
+  final bool hasSystemColor;
 
   Future<void> _handleReset(BuildContext context, WidgetRef ref) async {
     final res = await dialogs.showMessage(
@@ -153,20 +156,22 @@ class ThemePrimaryColorItem extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
     final themeColors = ref.watch(
-      themeSettingProvider.select(
-        (state) => ThemeColorsSelectorState(
-          primaryColor: state.primaryColor,
+      themeSettingProvider.select((state) {
+        final primaryColor =
+            state.primaryColor ?? (hasSystemColor ? null : defaultPrimaryColor);
+        return ThemeColorsSelectorState(
+          primaryColor: primaryColor,
           primaryColors: state.primaryColors,
           colorStyle: state.colorStyle,
           isDefault:
-              state.primaryColor == defaultPrimaryColor &&
+              primaryColor == defaultPrimaryColor &&
               intListEquality.equals(
                 state.primaryColors,
                 defaultPrimaryColors,
               ) &&
               state.colorStyle == ColorStyle.vivid,
-        ),
-      ),
+        );
+      }),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -191,7 +196,15 @@ class ThemePrimaryColorItem extends ConsumerWidget {
             spacing: 8,
             children: [
               _ColorSwatches(
-                colors: [null, ...themeColors.primaryColors],
+                colors: [
+                  if (hasSystemColor)
+                    null
+                  else if (!themeColors.primaryColors.contains(
+                    themeColors.primaryColor,
+                  ))
+                    themeColors.primaryColor,
+                  ...themeColors.primaryColors,
+                ],
                 selected: themeColors.primaryColor,
                 onSelect: (color) => _update(
                   ref,

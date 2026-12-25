@@ -51,6 +51,11 @@ class _IosTunnelManagerState extends ConsumerState<IosTunnelManager> {
         _offerRestart(next);
       }
     });
+    ref.listenManual(
+      themeSettingProvider.select((state) => state.themeMode.name),
+      (_, mode) => unawaited(globalState.safeRun(() => _setStyle(mode))),
+      fireImmediately: true,
+    );
     ref.listenManual(_scriptsRunProvider, (_, run) {
       if (run) {
         unawaited(globalState.safeRun(_askNotifications));
@@ -68,6 +73,9 @@ class _IosTunnelManagerState extends ConsumerState<IosTunnelManager> {
       },
     );
   }
+
+  Future<void> _setStyle(String mode) async =>
+      ref.read(iosTunnelProvider)?.setStyle(mode);
 
   Future<void> _askNotifications() async =>
       ref.read(iosTunnelProvider)?.askNotifications();

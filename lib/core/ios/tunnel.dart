@@ -94,6 +94,9 @@ class IosTunnel {
 
   Future<void> setAlwaysOn(bool value) => _call('setAlwaysOn', value);
 
+  /// Has the pages the system opens over the app follow [mode], a `ThemeMode`'s name.
+  Future<void> setStyle(String mode) => _call('setStyle', mode);
+
   /// The system asks the user once; the tunnel posts what scripts say.
   Future<void> askNotifications() => _call('askNotifications');
 

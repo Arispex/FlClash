@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/prism_ui.dart';
 
+import 'theme_color.dart';
 import 'theme_summary.dart';
 
 class PreviewChoice<T> {
@@ -173,17 +174,11 @@ class _ThemeLivePreviewState extends ConsumerState<ThemeLivePreview>
       ThemeMode.system => MediaQuery.platformBrightnessOf(context),
     };
     final colorScheme = ref.watch(genColorSchemeProvider(brightness));
-    final floatingBar = ref.watch(
-      appSettingProvider.select((state) => state.floatingNavigationBar),
-    );
+    final floatingBar = ref.watch(themeFloatingBarProvider);
     final tabAnimation = ref.watch(
       appSettingProvider.select((state) => state.tabAnimation),
     );
-    final liquidGlass = ref.watch(
-      themeSettingProvider.select(
-        (state) => state.liquidGlass != LiquidGlassMode.none,
-      ),
-    );
+    final liquidGlass = ref.watch(themeLiquidGlassProvider);
     return ThemeSummary(
       colorScheme: colorScheme,
       floating: floatingBar,

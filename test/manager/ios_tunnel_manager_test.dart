@@ -12,6 +12,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prism_ui/banner.dart';
+import 'package:prism_ui/theme_data.dart' show ThemeMode;
 
 import '../helpers/test_app.dart';
 
@@ -28,6 +29,7 @@ class _RecordingSetupAction extends SetupAction {
 void main() {
   const channel = MethodChannel('test/ios_core');
   late List<String> asked;
+  late List<Object?> styles;
   late MitmModule module;
   late ProviderContainer container;
   late _RecordingSetupAction action;
@@ -39,10 +41,15 @@ void main() {
     wanted = 'a';
     action = _RecordingSetupAction();
     asked = [];
+    styles = [];
     module = MitmModule(id: 1, name: 'm', lastUpdateTime: DateTime(2026));
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           if (call.method == 'alwaysOn') return true;
+          if (call.method == 'setStyle') {
+            styles.add(call.arguments);
+            return null;
+          }
           asked.add(call.method);
           return null;
         });
@@ -89,6 +96,15 @@ void main() {
   testWidgets('always on is known before its page opens', (tester) async {
     await pumpManager(tester);
     expect(container.read(iosAlwaysOnProvider).value, isTrue);
+  });
+
+  testWidgets('the system pages take the theme mode', (tester) async {
+    await pumpManager(tester);
+    container
+        .read(themeSettingProvider.notifier)
+        .update((state) => state.copyWith(themeMode: ThemeMode.dark));
+    await tester.pumpAndSettle();
+    expect(styles, ['system', 'dark']);
   });
 
   testWidgets('a changed option offers a restart that runs once', (
