@@ -3,6 +3,7 @@ import Foundation
 enum Shared {
     static let messageSession = "session"
     static let messageMemory = "memory"
+    static let noticeURL = "url"
 
     /// The Core's home, which the app and the packet tunnel both read.
     static func home() throws -> URL {

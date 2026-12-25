@@ -183,6 +183,20 @@ Hidden, because nothing on iOS can carry them out:
 | Auto run | it acts only as the app opens anew, and would undo a stop. `restoreService` ignores it, since a backup may carry it; Always On stands in its place |
 | Language | the app's page in the system's Settings has it |
 
+### Script Notifications
+
+What a script says with `$notification.post` comes as a system notification, also with the app closed.
+
+- The packet tunnel watches `events.watch` in its own session and posts each `scriptNotification` itself, in
+  `ScriptNotice.swift`: the app does not run in the background to do it. The same words again replace the notification
+  that said them.
+- An extension posts with the app's permission and cannot ask for it. So `IosTunnelManager` has the app ask, once a
+  tunnel runs with MITM on and a module that has scripts. The system asks the user only the first time.
+- While the app is open its own banner, upstream's, shows the text. `ScriptNoticeCenter.swift` keeps the system's
+  banner back then and leaves the notification in the list.
+- A tap opens the address the script gave, `http` and `https` only, as upstream's banner does.
+- The simulator has no VPN. On a phone, run a module whose timed script posts every minute, and lock the screen.
+
 ### Always On
 
 A switch of the fork's own, in place of auto run and on-demand. The system then starts the tunnel again when it ends by itself: killed at

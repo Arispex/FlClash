@@ -1,8 +1,13 @@
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/core/ios/tunnel.dart';
 import 'package:fl_clash/manager/ios_tunnel_manager.dart';
 import 'package:fl_clash/providers/action.dart';
+import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/config.dart';
+import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/ios_tunnel.dart';
 import 'package:fl_clash/state.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,6 +26,9 @@ class _RecordingSetupAction extends SetupAction {
 }
 
 void main() {
+  const channel = MethodChannel('test/ios_core');
+  late List<String> asked;
+  late MitmModule module;
   late ProviderContainer container;
   late _RecordingSetupAction action;
   late String? running;
@@ -30,11 +38,20 @@ void main() {
     running = null;
     wanted = 'a';
     action = _RecordingSetupAction();
+    asked = [];
+    module = MitmModule(id: 1, name: 'm', lastUpdateTime: DateTime(2026));
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          asked.add(call.method);
+          return null;
+        });
     container = ProviderContainer(
       overrides: [
         setupActionProvider.overrideWith(() => action),
         iosTunnelRunningOptionsProvider.overrideWith((_) => running),
         iosTunnelOptionsProvider.overrideWith((_) async => wanted),
+        iosTunnelProvider.overrideWithValue(IosTunnel(channel)),
+        mitmModulesProvider.overrideWithBuild((_, _) => Stream.value([module])),
       ],
     );
     globalState.container = container;
@@ -110,5 +127,44 @@ void main() {
     await tester.tap(tip());
     await tester.pumpAndSettle();
     expect(action.runs, isEmpty);
+  });
+
+  group('the notification permission is asked for', () {
+    void turnOnMitm() {
+      container.listen(patchClashConfigProvider, (_, _) {});
+      container
+          .read(patchClashConfigProvider.notifier)
+          .update((state) => state.copyWith.mitm(enable: true));
+    }
+
+    Future<void> startTunnel(WidgetTester tester) async {
+      running = 'a';
+      container.invalidate(iosTunnelRunningOptionsProvider);
+      await showTip(tester);
+    }
+
+    testWidgets('once a tunnel with scripts runs', (tester) async {
+      module = module.copyWith(scripts: 1);
+      turnOnMitm();
+      await pumpManager(tester);
+      expect(asked, isEmpty);
+
+      await startTunnel(tester);
+      expect(asked, ['askNotifications']);
+    });
+
+    testWidgets('not for a module without scripts', (tester) async {
+      turnOnMitm();
+      await pumpManager(tester);
+      await startTunnel(tester);
+      expect(asked, isEmpty);
+    });
+
+    testWidgets('not while MITM is off', (tester) async {
+      module = module.copyWith(scripts: 1);
+      await pumpManager(tester);
+      await startTunnel(tester);
+      expect(asked, isEmpty);
+    });
   });
 }

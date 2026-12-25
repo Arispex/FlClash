@@ -42,6 +42,7 @@ final class CorePlugin {
         case "setAlwaysOn":
             manager = nil
             try await OnDemand.want(arguments as? Bool ?? false, loaded())
+        case "askNotifications": try await ScriptNoticeCenter.shared.ask()
         case Shared.messageSession, Shared.messageMemory: return try await ask(method)
         default: return FlutterMethodNotImplemented
         }

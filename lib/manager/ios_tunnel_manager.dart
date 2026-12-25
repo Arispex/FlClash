@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/providers/action.dart';
+import 'package:fl_clash/providers/config.dart';
+import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/ios_tunnel.dart';
 import 'package:fl_clash/state.dart';
 import 'package:flutter/widgets.dart';
@@ -13,6 +15,18 @@ final _restartTargetProvider = Provider.autoDispose<String?>((ref) {
   final running = ref.watch(iosTunnelRunningOptionsProvider);
   final wanted = ref.watch(iosTunnelOptionsProvider).value;
   return running == null || running == wanted ? null : wanted;
+});
+
+/// Whether the running tunnel has scripts, which may post notifications.
+final _scriptsRunProvider = Provider.autoDispose<bool>((ref) {
+  if (ref.watch(iosTunnelRunningOptionsProvider) == null ||
+      !ref.watch(
+        patchClashConfigProvider.select((state) => state.mitm.enable),
+      )) {
+    return false;
+  }
+  final modules = ref.watch(mitmModulesProvider).value ?? const [];
+  return modules.any((module) => module.enabled && module.scripts > 0);
 });
 
 /// Offers a restart when a setting the tunnel reads as it starts has changed,
@@ -35,6 +49,11 @@ class _IosTunnelManagerState extends ConsumerState<IosTunnelManager> {
         _offerRestart(next);
       }
     });
+    ref.listenManual(_scriptsRunProvider, (_, run) {
+      if (run) {
+        unawaited(globalState.safeRun(_askNotifications));
+      }
+    }, fireImmediately: true);
   }
 
   void _offerRestart(String target) {
@@ -47,6 +66,9 @@ class _IosTunnelManagerState extends ConsumerState<IosTunnelManager> {
       },
     );
   }
+
+  Future<void> _askNotifications() async =>
+      ref.read(iosTunnelProvider)?.askNotifications();
 
   Future<void> _restart() async {
     final action = ref.read(setupActionProvider.notifier);

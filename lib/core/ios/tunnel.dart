@@ -94,6 +94,9 @@ class IosTunnel {
 
   Future<void> setAlwaysOn(bool value) => _call('setAlwaysOn', value);
 
+  /// The system asks the user once; the tunnel posts what scripts say.
+  Future<void> askNotifications() => _call('askNotifications');
+
   Future<TunnelSession> session() async {
     final reply = await _call<Map<Object?, Object?>>('session');
     final path = reply['path'];

@@ -75,6 +75,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         try await core.call("core.init", ["home": try Shared.home().path])
         try await core.call("network.update", ["dnsServers": [resolver.address]])
         let applied = try await core.call("config.apply", ["source": ["replay": [:] as [String: Any]]], timeout: 45)
+        do { try await core.watchEvents(ScriptNotice.post) } catch {
+            log.error("events: \(error.localizedDescription, privacy: .public)")
+        }
         try await core.call("engine.start")
         let options = try readOptions()
         declaresIPv6 = await Uplink.current()?.routesIPv6 ?? false

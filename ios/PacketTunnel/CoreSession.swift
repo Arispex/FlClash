@@ -11,6 +11,7 @@ final class CoreSession: @unchecked Sendable {
     private var session: UInt64 = 0
     private var nextID = 1
     private var pending: [Int: CheckedContinuation<[String: Any], Error>] = [:]
+    private var onEvent: (([String: Any]) -> Void)?
 
     func open() throws {
         var options = ConcordIosOptions(
@@ -61,9 +62,41 @@ final class CoreSession: @unchecked Sendable {
         }
     }
 
+    func watchEvents(_ handler: @escaping ([String: Any]) -> Void) async throws {
+        lock.withLock { onEvent = handler }
+        try await call("events.watch")
+    }
+
+    private func receiveEvents(_ params: [String: Any]) {
+        if params["resync"] as? Bool == true {
+            Task { [weak self] in
+                try await Task.sleep(nanoseconds: 1_000_000_000)
+                try await self?.call("events.watch")
+            }
+            return
+        }
+        let handler = lock.withLock { onEvent }
+        for event in params["data"] as? [[String: Any]] ?? [] { handler?(event) }
+        guard let sub = params["sub"] else { return }
+        // Not within the Core's own delivery.
+        DispatchQueue.global().async { [weak self] in self?.notify("$/credit", ["sub": sub, "n": 1]) }
+    }
+
+    private func notify(_ method: String, _ params: [String: Any]) {
+        let target = lock.withLock { session }
+        guard target != 0, let message = try? JSONSerialization.data(
+            withJSONObject: ["jsonrpc": "2.0", "method": method, "params": params]) else { return }
+        _ = message.withUnsafeBytes {
+            concord_send(target, $0.bindMemory(to: UInt8.self).baseAddress, $0.count)
+        }
+    }
+
     private func receive(_ data: Data) {
-        guard let message = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              let id = message["id"] as? Int else { return }
+        guard let message = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return }
+        if message["method"] as? String == "$/event" {
+            return receiveEvents(message["params"] as? [String: Any] ?? [:])
+        }
+        guard let id = message["id"] as? Int else { return }
         if let error = message["error"] as? [String: Any] {
             let detail = (try? JSONSerialization.data(withJSONObject: error))
                 .flatMap { String(data: $0, encoding: .utf8) } ?? "unknown error"
