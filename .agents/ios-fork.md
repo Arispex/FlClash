@@ -303,20 +303,24 @@ carries its script inline may have such a line of JavaScript, and then nothing o
 that is not indented as well, as a section is and a script in YAML never is. To check: give `mitm.readModule` an
 override whose `script-providers` payload has the line `["a", "b"]`; its `format` must be `stash`.
 
-**`PROTOCOL,TLS` and `PROTOCOL,HTTP`.** A Stash or Surge module may close what is neither on a host's port 443, so that
-an app falls back from a protocol of its own to HTTPS, which the module can read. Upstream ignores such a rule.
+**`PROTOCOL,TLS` and `PROTOCOL,HTTP`.** A Stash module may close the TLS on a host's port 443 that MITM does not
+decrypt, or what is neither, so that an app falls back from a protocol of its own to HTTPS, which the module can read.
+Upstream ignores such a rule.
 
 - `mitm/module/rule.rs` turns them into `NETWORK,TLS` and `NETWORK,HTTP`, two values the fork adds to `NETWORK`.
-- MITM tells what a connection speaks from its first bytes and hands that on in `Offer::Declined`. A TLS record that
-  holds no ClientHello counts as neither, and so does a client that sends nothing for 5 s. A request MITM decrypted
-  counts as TLS.
+- MITM tells what a connection speaks from its first byte and hands that on in `Offer::Declined`. A TLS record that
+  holds no ClientHello, as an app's own protocol may send, counts as TLS. A client that sends nothing for 5 s counts as
+  neither.
+- A request MITM decrypted counts as HTTP. Stash's documentation does not say so, but a module that closes a host's TLS
+  still has scripts for that host. Counted as TLS, every request of the host was refused, and only while another
+  module had a rule on URLs, since the request is looked at for those alone; otherwise it is undecided.
 - A connection MITM did not look at, or a UDP one, is undecided: neither the rule nor its `NOT` matches. So the rule
   does nothing while MITM is off, or for a port or host MITM leaves alone.
 - The rule still goes by the name of the address, since such a connection carries none.
-- To check: give the module `mitm.readModule` reads the line
-  `AND,((DOMAIN,a.test),(NOT,((OR,((PROTOCOL,TLS),(PROTOCOL,HTTP)))))),REJECT`. Upstream lists it under `ignored`, with
-  the reason `ruleType`, until it reads it. Then send that host, on 443, bytes that are no TLS, a TLS record with no
-  ClientHello, and HTTPS: the first two are closed and the last is served.
+- To check: give the module `mitm.readModule` reads the line `AND,((DOMAIN,a.test),(PROTOCOL,TLS)),REJECT`. Upstream
+  lists it under `ignored`, with the reason `ruleType`, until it reads it. Then add a `URL-REGEX` rule and send that
+  host, on 443, a TLS record with no ClientHello, and HTTPS: the first is closed and the last is served. With
+  `NOT,((OR,((PROTOCOL,TLS),(PROTOCOL,HTTP))))` in place of `PROTOCOL,TLS`, bytes that are no TLS are closed.
 
 ### Modules of Four Apps
 

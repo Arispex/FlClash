@@ -73,16 +73,7 @@
  use concord_common::sync::lock;
  use concord_common::{BoxStream, CoreEvent, EventSink, ScriptNotification};
  use concord_config::mitm::ScriptKind;
-@@ -437,7 +438,7 @@
-         }
-         let protocols = core.client_protocols();
-         let Some(hello) = read_hello(flow, &mut peeker, protocols, deadline).await else {
--            return declined(peeker);
-+            return declined_as(peeker, AppProtocol::Other);
-         };
-         let mut flow = flow.clone();
-         let server_name = if hello.server_name.is_empty() {
-@@ -605,8 +606,19 @@
+@@ -605,8 +606,15 @@
  }
  
  fn declined(peeker: Peeker) -> Offer {
@@ -93,17 +84,13 @@
 +    } else {
 +        AppProtocol::Other
 +    };
-+    declined_as(peeker, protocol)
-+}
-+
-+fn declined_as(peeker: Peeker, protocol: AppProtocol) -> Offer {
      let (stream, head) = peeker.into_parts();
 -    Offer::Declined { stream, head }
 +    Offer::Declined { stream, head, protocol: Some(protocol) }
  }
  
  #[async_trait]
-@@ -615,7 +627,7 @@
+@@ -615,7 +623,7 @@
          let core = &self.core;
          if !core.match_tcp(flow) {
              let head = head.into();
@@ -159,18 +146,12 @@
      Uid(Box<[UidRange]>),
      RuleSet {
          handle: Arc<RuleSetHandle>,
-@@ -397,6 +399,18 @@
+@@ -397,6 +399,12 @@
                  }
              }
              Node::Network(network) => self.flow.network == *network,
 +            Node::Protocol(protocol) => {
-+                let request = self.state.http.as_ref().map(|http| {
-+                    if http.url.starts_with("https:") {
-+                        AppProtocol::Tls
-+                    } else {
-+                        AppProtocol::Http
-+                    }
-+                });
++                let request = self.state.http.as_ref().map(|_| AppProtocol::Http);
 +                let spoken = request.or(self.state.protocol);
 +                self.unknown = spoken.is_none();
 +                spoken == Some(*protocol)

@@ -199,32 +199,6 @@
          }
          // Taken only now, so trust withdrawn while the hello and the upstream were awaited holds.
          let Some(authorized) = core.authority() else {
-@@ -619,7 +641,11 @@
- 
- fn declined_as(peeker: Peeker, protocol: AppProtocol) -> Offer {
-     let (stream, head) = peeker.into_parts();
--    Offer::Declined { stream, head, protocol: Some(protocol) }
-+    Offer::Declined {
-+        stream,
-+        head,
-+        protocol: Some(protocol),
-+    }
- }
- 
- #[async_trait]
-@@ -628,7 +654,11 @@
-         let core = &self.core;
-         if !core.match_tcp(flow) {
-             let head = head.into();
--            return Offer::Declined { stream, head, protocol: None };
-+            return Offer::Declined {
-+                stream,
-+                head,
-+                protocol: None,
-+            };
-         }
-         let lease = BodyLease::empty(core.shared.bodies.clone());
-         let mut peeker = Peeker::new(stream, head, lease);
 --- a/crates/mitm/src/exchange.rs
 +++ b/crates/mitm/src/exchange.rs
 @@ -8,7 +8,8 @@
