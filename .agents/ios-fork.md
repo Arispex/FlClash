@@ -239,6 +239,10 @@ Linked into each of them it took its 29 MB twice.
   function the app calls needs one of these prefixes and a line in `ios/Shared/Concord.h`.
 - Runner embeds and signs it. The tunnel finds it through its `LD_RUNPATH_SEARCH_PATHS`, as an extension may not carry
   frameworks of its own.
+- A port one of them holds is not free for the other. The Core opens `dns.listen` with the profile, not with the run, so
+  the tunnel ends with the fallback profile in a home of its own: iOS may keep its process, and the next tunnel runs in
+  another. The app holds that port while the VPN is off and gives it up only once a tunnel runs, so a session with a
+  listener that failed names no digest, and the app applies the profile again.
 - The framework is stripped. The build phase Core Symbols puts its dSYM into an archive, so crash reports of a release
   still name the Core's functions.
 - Each process still has its own data, and code read from a file does not count toward the tunnel's 50 MiB. Measured in

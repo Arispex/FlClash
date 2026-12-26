@@ -42,8 +42,11 @@ final class CoreSession: @unchecked Sendable {
         failAll()
     }
 
+    /// With `once`, a stream ends as it has answered.
     @discardableResult
-    func call(_ method: String, _ params: [String: Any] = [:], timeout: TimeInterval = 30) async throws -> [String: Any] {
+    func call(
+        _ method: String, _ params: [String: Any] = [:], timeout: TimeInterval = 30, once: Bool = false
+    ) async throws -> [String: Any] {
         let (id, target) = lock.withLock { () -> (Int, UInt64) in
             defer { nextID += 1 }
             return (nextID, session)
@@ -51,6 +54,7 @@ final class CoreSession: @unchecked Sendable {
         guard target != 0 else { throw CoreError("\(method): the session is closed") }
         let message = try JSONSerialization.data(
             withJSONObject: ["jsonrpc": "2.0", "id": id, "method": method, "params": params])
+        defer { if once { notify("$/cancel", ["id": id]) } }
         return try await withCheckedThrowingContinuation { continuation in
             lock.withLock { pending[id] = continuation }
             DispatchQueue.global().asyncAfter(deadline: .now() + timeout) { [weak self] in

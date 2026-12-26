@@ -50,7 +50,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         let reply: [String: Any]
         switch String(decoding: messageData, as: UTF8.self) {
         case Shared.messageSession:
-            reply = session
+            reply = await currentSession()
         case Shared.messageMemory:
             reply = [
                 "footprint": flc_footprint(),
@@ -142,12 +142,26 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         session["options"] = encodedOptions
     }
 
+    /// Without its digest after a listener failed, so that the app applies the profile again: the app's own Core may
+    /// have held the port until then.
+    private func currentSession() async -> [String: Any] {
+        let state = try? await core.call("engine.state", timeout: 5, once: true)["snapshot"] as? [String: Any]
+        let failed = (state?["faults"] as? [Any])?.isEmpty == false
+        return failed ? session.filter { $0.key != "digest" } : session
+    }
+
     private func shutDown() async {
         monitor?.cancel()
         monitor = nil
         concord_listen_stop()
-        for method in ["tun.stop", "engine.stop"] {
-            do { try await core.call(method, timeout: 5) } catch {
+        // The Core holds the profile's DNS port until another profile, and this process may outlive the tunnel.
+        let idle = FileManager.default.temporaryDirectory.appendingPathComponent("idle").path
+        let steps: [(String, [String: Any])] = [
+            ("tun.stop", [:]), ("engine.stop", [:]), ("core.init", ["home": idle]),
+            ("config.apply", ["source": ["fallback": ["reason": "the tunnel has stopped"]]]),
+        ]
+        for (method, params) in steps {
+            do { try await core.call(method, params, timeout: 5) } catch {
                 log.error("\(method, privacy: .public): \(error.localizedDescription, privacy: .public)")
             }
         }
