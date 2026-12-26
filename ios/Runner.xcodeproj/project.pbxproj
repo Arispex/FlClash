@@ -355,7 +355,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 1;
 			shellPath = /bin/sh;
-			shellScript = "rsync -a --delete \"$CONCORD_LIB_DIR/ConcordCore.framework.dSYM\" \"$DWARF_DSYM_FOLDER_PATH/\"\n";
+			shellScript = "rsync -a --delete \"$CONCORD_LIB_DIR/ConcordCore.framework.dSYM\" \"$CONCORD_LIB_DIR/ConcordTsnet.framework.dSYM\" \"$DWARF_DSYM_FOLDER_PATH/\"\n";
 		};
 		F1C1A5000000000000000034 /* Rule Data */ = {
 			isa = PBXShellScriptBuildPhase;

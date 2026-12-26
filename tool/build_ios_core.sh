@@ -57,7 +57,7 @@ rm -rf "$core" "$core.dSYM" "$out/libconcord_ios.a"
 mkdir -p "$core"
 $compiler -dynamiclib -fapplication-extension -install_name @rpath/ConcordCore.framework/ConcordCore \
   -Wl,-force_load,"$CARGO_TARGET_DIR/$target/release/libconcord_ios.a" \
-  -Wl,-exported_symbol,'_concord_*' -Wl,-exported_symbol,'_flc_*' -Wl,-dead_strip \
+  -Wl,-exported_symbol,'_concord_*' -Wl,-exported_symbol,'_flc_*' -Wl,-dead_strip -Wl,-deduplicate \
   -framework Security -framework SystemConfiguration -lresolv -lc++ -o "$core/ConcordCore"
 # The names of its functions, for crash reports; Xcode puts them into an archive.
 xcrun dsymutil "$core/ConcordCore" -o "$core.dSYM"
@@ -67,7 +67,7 @@ sed 's/ConcordTsnet/ConcordCore/' ios/Core/ConcordTsnet-Info.plist > "$core/Info
 # As concord/crates/tsnet/go/build.sh, except that Go has no c-shared mode for iOS: clang turns its archive
 # into the dynamic library, in the framework iOS wants one in.
 framework=$out/ConcordTsnet.framework
-rm -rf "$framework"
+rm -rf "$framework" "$framework.dSYM"
 mkdir -p "$framework"
 # Without the system's resolvers, which the Core does not hand it, the library refuses MagicDNS on iOS alone
 # and a node that starts signed in never reports itself connected.
@@ -94,6 +94,8 @@ echo "{\"Replace\": {\"$manager\": \"$patched\", \"$PWD/$runtime\": \"$PWD/ios/C
 $compiler -dynamiclib -install_name @rpath/ConcordTsnet.framework/ConcordTsnet \
   -Wl,-force_load,"$out/tsnet.a" -Wl,-exported_symbol,'_cts_*' -Wl,-dead_strip \
   -framework CoreFoundation -framework Security -lresolv -o "$framework/ConcordTsnet"
+xcrun dsymutil "$framework/ConcordTsnet" -o "$framework.dSYM"
+xcrun strip -x "$framework/ConcordTsnet"
 rm "$out/tsnet.a" "$out/tsnet.h" "$out/overlay.json" "$patched"
 cp ios/Core/ConcordTsnet-Info.plist "$framework/Info.plist"
 echo "$out"

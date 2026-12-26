@@ -254,8 +254,8 @@ Linked into each of them it took its 29 MB twice.
   the tunnel ends with the fallback profile in a home of its own: iOS may keep its process, and the next tunnel runs in
   another. The app holds that port while the VPN is off and gives it up only once a tunnel runs, so a session with a
   listener that failed names no digest, and the app applies the profile again.
-- The framework is stripped. The build phase Core Symbols puts its dSYM into an archive, so crash reports of a release
-  still name the Core's functions.
+- This framework and Tailscale's are stripped. The build phase Core Symbols puts their dSYMs into an archive, so crash
+  reports of a release still name their functions.
 - Each process still has its own data, and code read from a file does not count toward the tunnel's 50 MiB. Measured in
   the tunnel of an iPhone 18 Pro with one profile, a copy each against one for both: 9.9 to 10.9 MB against 10.2 to 10.4
   once settled, up in 0.9 to 1.0 s, but for one start of 31, against 0.8 to 1.0. In the simulator, five runs each of
@@ -532,4 +532,3 @@ for the Android tile and carries its own strings, in the app's languages.
   `architecture.md`.
 - Links that import a profile and rules by network are not wired up on iOS.
 - The iPad layout has never been run.
-- The app and the extension each carry a copy of the Core. That is about half the app's size and has been accepted.
