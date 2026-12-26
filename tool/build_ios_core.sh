@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds the Core the iOS app and its packet tunnel link, and the Tailscale framework the tunnel's Core
-# loads: tool/build_ios_core.sh [iphoneos|iphonesimulator]
+# Builds the frameworks in the iOS app: the Core, which the app and its packet tunnel share, and Tailscale, which the
+# tunnel's Core loads: tool/build_ios_core.sh [iphoneos|iphonesimulator]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -50,14 +50,25 @@ python3 tool/ios_core_manifest.py "$manifest"
 
 out=$PWD/build/concord/$platform
 mkdir -p "$out"
-cp "$CARGO_TARGET_DIR/$target/release/libconcord_ios.a" "$out/"
+compiler="xcrun --sdk $platform clang -target $clang_target"
+
+core=$out/ConcordCore.framework
+rm -rf "$core" "$core.dSYM" "$out/libconcord_ios.a"
+mkdir -p "$core"
+$compiler -dynamiclib -fapplication-extension -install_name @rpath/ConcordCore.framework/ConcordCore \
+  -Wl,-force_load,"$CARGO_TARGET_DIR/$target/release/libconcord_ios.a" \
+  -Wl,-exported_symbol,'_concord_*' -Wl,-exported_symbol,'_flc_*' -Wl,-dead_strip \
+  -framework Security -framework SystemConfiguration -lresolv -lc++ -o "$core/ConcordCore"
+# The names of its functions, for crash reports; Xcode puts them into an archive.
+xcrun dsymutil "$core/ConcordCore" -o "$core.dSYM"
+xcrun strip -x "$core/ConcordCore"
+sed 's/ConcordTsnet/ConcordCore/' ios/Core/ConcordTsnet-Info.plist > "$core/Info.plist"
 
 # As concord/crates/tsnet/go/build.sh, except that Go has no c-shared mode for iOS: clang turns its archive
 # into the dynamic library, in the framework iOS wants one in.
 framework=$out/ConcordTsnet.framework
 rm -rf "$framework"
 mkdir -p "$framework"
-compiler="xcrun --sdk $platform clang -target $clang_target"
 # Without the system's resolvers, which the Core does not hand it, the library refuses MagicDNS on iOS alone
 # and a node that starts signed in never reports itself connected.
 manager=$PWD/concord/vendor/tailscale/net/dns/manager.go

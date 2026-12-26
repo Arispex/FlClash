@@ -12,7 +12,7 @@ reach it. Do not refactor, reformat or fix upstream code here along the way.
 Files only the fork has, which upstream cannot conflict with:
 
 - `ios/`: the app, the packet tunnel extension, the Control Center toggle, the Xcode project, and in `ios/Core/` the
-  library the first two link; see MITM and Scripts, and The Control Center Toggle.
+  library the first two link; see One Core, Two Processes, MITM and Scripts, and The Control Center Toggle.
 - `lib/core/ios/`: the Core backend that moves between the app and the extension.
 - `lib/providers/ios_tunnel.dart` and `lib/manager/ios_tunnel_manager.dart`: what the tunnel starts with, and the
   restart offered when that changes; see Settings on iOS.
@@ -29,7 +29,8 @@ Files only the fork has, which upstream cannot conflict with:
 - `lib/common/ios_localizations.dart`: the app's name in its text, and how to install the MITM certificate.
 - `lib/common/ios_certificate.dart`: the MITM certificate's trust and install.
 - `ios/Host/AppIcon.icon` and `assets/images/icon_ios.svg`: the logo.
-- `ios/Core/ConcordTsnet-Info.plist` and `ios/Core/tsnet_runtime.go`: the Tailscale framework's; see Tailscale.
+- `ios/Core/ConcordTsnet-Info.plist`, for the frameworks of the Core and Tailscale, and `ios/Core/tsnet_runtime.go`; see
+  Tailscale.
 
 `concord/` and `plugins/prism_ui` are upstream's submodules, unmodified. Never commit inside them for iOS.
 
@@ -51,7 +52,7 @@ elsewhere, the right column must still hold:
 | `lib/common/path.dart` | the home directory is the App Group's, the databases stay outside it |
 | `lib/common/system.dart`, `lib/common/link.dart` | `isIOS`, `isMobile`, how the app exits; no link stream |
 | `lib/manager/connectivity_manager.dart` | network changes come from `iosTunnel` |
-| `lib/core/api/channels/ffi_channel.dart` | the Core linked into the app opens with `NativeConcordLibrary.linked` |
+| `lib/core/api/channels/ffi_channel.dart` | the Core the app links opens with `NativeConcordLibrary.linked` |
 | `lib/core/desktop/ipc_auth.dart` | `IpcDialHandshake`, the dialling side |
 | `plugins/native/rust/`, `plugins/setup/setup_hooks/lib/src/target.dart` | what is compiled out for Android is out for iOS too; the iOS targets |
 | `lib/views/about.dart`, `lib/views/tools.dart` | on iOS the title is the bundle's name, SwiftFlClash, the logo is `icon_ios.svg`, the project and Telegram links are the fork's with upstream's project below, the designers of upstream's icon are left out, and nothing offers an update |
@@ -228,6 +229,22 @@ to the list: `test/l10n/ios_localizations_test.dart` compares the two.
 
 What the system shows as it asks for the camera or the photos is in `ios/Host/InfoPlist.xcstrings`, in the same
 languages; the test compares these as well. `Info.plist` keeps the English text for any other language.
+
+## One Core, Two Processes
+
+The app and the tunnel each run a Core of their own, from one file: `ConcordCore.framework` in the app, which both link.
+Linked into each of them it took its 29 MB twice.
+
+- `tool/build_ios_core.sh` links it from the archive Cargo builds, and exports `concord_*` and `flc_*` alone. A new
+  function the app calls needs one of these prefixes and a line in `ios/Shared/Concord.h`.
+- Runner embeds and signs it. The tunnel finds it through its `LD_RUNPATH_SEARCH_PATHS`, as an extension may not carry
+  frameworks of its own.
+- The framework is stripped. The build phase Core Symbols puts its dSYM into an archive, so crash reports of a release
+  still name the Core's functions.
+- Each process still has its own data, and code read from a file does not count toward the tunnel's 50 MiB. Measured in
+  the tunnel of an iPhone 18 Pro with one profile, a copy each against one for both: 9.9 to 10.9 MB against 10.2 to 10.4
+  once settled, up in 0.9 to 1.0 s, but for one start of 31, against 0.8 to 1.0. In the simulator, five runs each of
+  six clients through MITM, a script and bodies of up to 2 MB peaked at 26 to 34 MB both ways.
 
 ## MITM and Scripts
 

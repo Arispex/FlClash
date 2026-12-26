@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// The C ABI of libconcord_ios.a, declared in concord/bins/ios/src/abi.rs and concord/crates/ffi/src.
+// The C ABI of ConcordCore.framework, declared in concord/bins/ios/src/abi.rs and concord/crates/ffi/src.
 typedef struct {
     uint32_t worker_threads;
     uint64_t memory_limit;

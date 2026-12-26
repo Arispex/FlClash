@@ -28,8 +28,8 @@ dart tool/package.dart linux --dry-run --arch arm64   # names and steps only, an
 ```
 
 The iOS app is outside that packager. `make package-ios` (`METHOD=ad-hoc` or `app-store` for the other exports) builds the
-Core and the Tailscale framework with `tool/build_ios_core.sh`, which needs the Go release `project.md` names, archives,
-and exports `dist/SwiftFlClash-<version>-ios-arm64.ipa`. It signs with the
+frameworks of the Core and Tailscale with `tool/build_ios_core.sh`, which needs the Go release `project.md` names,
+archives, and exports `dist/SwiftFlClash-<version>-ios-arm64.ipa`. It signs with the
 `APP_BUNDLE_ID` and `APP_TEAM` of `ios/Config/Local.xcconfig`, which is never committed; the team needs the Network
 Extension capability and the App Group `group.<APP_BUNDLE_ID>`. An `app-store` export uploads nothing. For a run on a
 device, build the Core once with that script, then use `flutter build ios` or `flutter run`.
