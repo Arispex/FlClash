@@ -15,7 +15,7 @@ Files only the fork has, which upstream cannot conflict with:
   library the first two link; see One Core, Two Processes, MITM and Scripts, and The Control Center Toggle.
 - `lib/core/ios/`: the Core backend that moves between the app and the extension.
 - `lib/providers/ios_tunnel.dart` and `lib/manager/ios_tunnel_manager.dart`: what the tunnel starts with, and the
-  restart offered when that changes; see Settings on iOS.
+  restart offered when that changes; edits applied as the app is left; see Settings on iOS.
 - `lib/views/config/ios_always_on.dart`: the switch of Always On; see there.
 - `lib/widgets/app_navigation_dock.dart` and `lib/providers/tab_bar.dart`: the tab bar.
 - `.github/README.md` and its English copy `.github/README_en.md`, which present the fork as SwiftFlClash. GitHub shows
@@ -52,6 +52,7 @@ elsewhere, the right column must still hold:
 | `lib/common/path.dart` | the home directory is the App Group's, the databases stay outside it |
 | `lib/common/system.dart`, `lib/common/link.dart` | `isIOS`, `isMobile`, how the app exits; no link stream |
 | `lib/manager/connectivity_manager.dart` | network changes come from `iosTunnel` |
+| `lib/common/function.dart` | `Debouncer.flushAll`, see Leaving the App |
 | `lib/core/api/channels/ffi_channel.dart` | the Core the app links opens with `NativeConcordLibrary.linked` |
 | `lib/core/desktop/ipc_auth.dart` | `IpcDialHandshake`, the dialling side |
 | `plugins/native/rust/`, `plugins/setup/setup_hooks/lib/src/target.dart` | what is compiled out for Android is out for iOS too; the iOS targets |
@@ -194,6 +195,13 @@ A text scale, font, icon style or glass saved before or brought by a backup is k
 The theme mode goes to the system too: `WindowStyle.swift` sets it on the window, or the file and photo pickers would
 stay light over a dark app. The theme page draws the bottom bar floating and of glass, as the system's own always is.
 Its preview stands alone there, as what upstream lists beside it is fixed on iOS or set right below.
+
+### Leaving the App
+
+Upstream holds an edit back before it reaches the Core: 2 to 10 seconds for one that applies the profile again, 0.6 for
+the rest. iOS suspends the app about a second after the user leaves it, so the edit would wait until the app is opened
+again. `IosTunnelManager` runs what waits in `debouncer` as the app is left, and `BackgroundTime.swift` asks the system
+for 20 seconds to finish it. The delays stay upstream's while the app is open.
 
 ### Script Notifications
 

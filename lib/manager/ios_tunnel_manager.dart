@@ -41,9 +41,12 @@ class IosTunnelManager extends ConsumerStatefulWidget {
 }
 
 class _IosTunnelManagerState extends ConsumerState<IosTunnelManager> {
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(onStateChange: _finishEdits);
     // Read ahead, or its switch would open as off and then turn on.
     ref.read(iosAlwaysOnProvider);
     ref.listenManual(_restartTargetProvider, (previous, next) {
@@ -62,6 +65,21 @@ class _IosTunnelManagerState extends ConsumerState<IosTunnelManager> {
       }
     }, fireImmediately: true);
   }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  /// iOS suspends an app soon after it is left, with the timers that hold edits.
+  void _finishEdits(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed && debouncer.flushAll()) {
+      unawaited(globalState.safeRun(_keepAwake));
+    }
+  }
+
+  Future<void> _keepAwake() async => ref.read(iosTunnelProvider)?.keepAwake();
 
   void _offerRestart(String target) {
     dialogs.showBanner(

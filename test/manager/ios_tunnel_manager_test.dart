@@ -1,5 +1,6 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/ios/tunnel.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/manager/ios_tunnel_manager.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/models/models.dart';
@@ -96,6 +97,33 @@ void main() {
   testWidgets('always on is known before its page opens', (tester) async {
     await pumpManager(tester);
     expect(container.read(iosAlwaysOnProvider).value, isTrue);
+  });
+
+  testWidgets('leaving the app applies the edits that wait', (tester) async {
+    addTearDown(
+      () => tester.binding.handleAppLifecycleStateChanged(
+        AppLifecycleState.resumed,
+      ),
+    );
+    await pumpManager(tester);
+    debouncer.flushAll();
+    asked.clear();
+    var applied = 0;
+    debouncer.call(
+      FunctionTag.applyProfile,
+      () => applied++,
+      duration: const Duration(seconds: 2),
+    );
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(applied, 1);
+    expect(asked, ['keepAwake']);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await tester.pump(const Duration(seconds: 3));
+    expect(applied, 1);
+    expect(asked, ['keepAwake']);
   });
 
   testWidgets('the system pages take the theme mode', (tester) async {

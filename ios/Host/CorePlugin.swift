@@ -44,6 +44,7 @@ final class CorePlugin {
             try await OnDemand.want(arguments as? Bool ?? false, loaded())
         case "setStyle": WindowStyle.set(arguments as? String)
         case "askNotifications": try await ScriptNoticeCenter.shared.ask()
+        case "keepAwake": BackgroundTime.take()
         case Shared.messageSession, Shared.messageMemory: return try await ask(method)
         default: return FlutterMethodNotImplemented
         }

@@ -100,6 +100,9 @@ class IosTunnel {
   /// The system asks the user once; the tunnel posts what scripts say.
   Future<void> askNotifications() => _call('askNotifications');
 
+  /// Has the system let the app go on for a while once it is left.
+  Future<void> keepAwake() => _call('keepAwake');
+
   Future<TunnelSession> session() async {
     final reply = await _call<Map<Object?, Object?>>('session');
     final path = reply['path'];

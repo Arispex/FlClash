@@ -55,6 +55,12 @@ class Debouncer {
     _applyAndReport(tag, pending.func, pending.args);
   }
 
+  /// Whether anything was waiting.
+  bool flushAll() {
+    final tags = _pending.keys.toList()..forEach(flush);
+    return tags.isNotEmpty;
+  }
+
   void cancel(dynamic tag) {
     _operations.remove(tag)?.cancel();
     _pending.remove(tag);
