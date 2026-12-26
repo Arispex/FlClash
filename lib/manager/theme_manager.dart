@@ -103,7 +103,7 @@ class ThemeManager extends ConsumerWidget {
                   size,
                   tabBarOnly: AppNavigationDock.replacesSidebar(
                     context,
-                    native: system.isIOS,
+                    native: AppNavigationDock.isNative,
                   ),
                 );
             return AppViewScope(

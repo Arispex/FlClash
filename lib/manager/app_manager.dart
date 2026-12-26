@@ -281,7 +281,10 @@ class AppSidebarContainer extends ConsumerWidget {
 
     final hasSidebar =
         viewMode != ViewMode.mobile &&
-        !AppNavigationDock.replacesSidebar(context, native: system.isIOS);
+        !AppNavigationDock.replacesSidebar(
+          context,
+          native: AppNavigationDock.isNative,
+        );
     final isLtr = Directionality.of(context) == TextDirection.ltr;
     return Container(
       color: backdropOpacity != null ? Colors.transparent : page,

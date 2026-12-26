@@ -155,6 +155,14 @@ void main() {
     );
   });
 
+  test('the system bar has glass from iOS 26 on', () {
+    const glass = AppNavigationDock.hasGlassBar;
+    expect(glass('Version 16.0 (Build 20A360)'), isFalse);
+    expect(glass('版本18.6（版号22G86）'), isFalse);
+    expect(glass('Version 26.0 (Build 23A341)'), isTrue);
+    expect(glass('版本27.2（版号24B8117）'), isTrue);
+  });
+
   testWidgets('only a side the system pads alone is a strip', (tester) async {
     Future<EdgeInsets> stripOf(EdgeInsets padding, {bool native = true}) async {
       late EdgeInsets strip;

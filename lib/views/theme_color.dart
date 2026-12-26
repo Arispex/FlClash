@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/models/ios_theme.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/state.dart';
@@ -13,13 +14,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'theme_preview.dart';
 
-/// The system's own bar on iOS always floats, and always is glass.
+/// The bar on iOS always floats, and the system's own always is glass.
 final themeFloatingBarProvider = appSettingProvider.select(
   (state) => system.isIOS || state.floatingNavigationBar,
 );
 
 final themeLiquidGlassProvider = themeSettingProvider.select(
-  (state) => system.isIOS || state.liquidGlass != LiquidGlassMode.none,
+  (state) =>
+      AppNavigationDock.isNative ||
+      state.drawn.liquidGlass != LiquidGlassMode.none,
 );
 
 IconButtonData themeResetAction(

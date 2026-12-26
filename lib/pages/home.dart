@@ -72,11 +72,17 @@ class _HomeShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(navigationStateProvider);
-    final strip = AppNavigationDock.stripOf(context, native: system.isIOS);
+    final strip = AppNavigationDock.stripOf(
+      context,
+      native: AppNavigationDock.isNative,
+    );
     final showBar =
         _usesRootNavigator(ref, state.pageLabel) ||
         !ref.watch(isMobileViewProvider) &&
-            AppNavigationDock.replacesSidebar(context, native: system.isIOS);
+            AppNavigationDock.replacesSidebar(
+              context,
+              native: AppNavigationDock.isNative,
+            );
     final navigationItems = state.navigationItems;
     final floating =
         system.isIOS ||
@@ -111,7 +117,7 @@ class _HomeShell extends ConsumerWidget {
                     child: BarItemPresence.held(
                       child: _NavigationPadding(
                         child: AppNavigationDock(
-                          native: system.isIOS,
+                          native: AppNavigationDock.isNative,
                           strip: strip,
                           destinations: [
                             for (final item in navigationItems)

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -32,6 +33,16 @@ class AppNavigationDock extends StatelessWidget {
   final List<NavigationDockDestination> destinations;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
+
+  static final bool isNative =
+      system.isIOS && hasGlassBar(Platform.operatingSystemVersion);
+
+  /// An older system's own bar does not fit the app's look, so upstream's stays.
+  /// [osVersion] is in the user's language, as `Version 18.6 (Build 22G86)`.
+  static bool hasGlassBar(String osVersion) {
+    final major = RegExp(r'\d+').stringMatch(osVersion);
+    return major == null || int.parse(major) >= 26;
+  }
 
   /// The one side iPhone Duo keeps for the status bar and the tab bar under it.
   /// Other iPhones pad both sides alike in landscape and stand no bar there.

@@ -107,8 +107,9 @@ and cancels the one still running.
 
 ## The Tab Bar
 
-iOS shows the system's own bar, so that the system decides where it stands. `AppNavigationDock` replaces upstream's
-`NavigationDock` at the one place `home.dart` builds it; other platforms still get upstream's.
+From iOS 26 on the app shows the system's own bar, so that the system decides where it stands. `AppNavigationDock`
+replaces upstream's `NavigationDock` at the one place `home.dart` builds it. Other platforms still get upstream's, and
+so does an older iOS: its bar has no Liquid Glass and does not fit the app's look. `AppNavigationDock.isNative` tells.
 
 Measured on iOS 27.2 in the iPhone Duo simulator:
 
@@ -157,6 +158,7 @@ A new destination needs nothing on the native side: its label and `Glyph` are se
 - The tests above pin what crosses the channel, the placement and the destinations. The Swift side has no tests.
 - Look at it in an iPhone Duo simulator in all four postures, then switch tabs, open a dialog and a sheet over the bar,
   push a page, and change posture with a page pushed. Closed, a pushed page hides the bar; open, it stays.
+- Look at iOS 18 too: upstream's floating bar, clear of the last row. Boot one simulator at a time.
 - The simulator needs the Core built with `tool/build_ios_core.sh iphonesimulator`. `simctl io screenshot` fails on
   iPhone Duo; take the picture from the Simulator app or a tool of your own.
 - To see the shell without a profile or the first-run disclaimer, build a throwaway entry point with
@@ -193,7 +195,7 @@ A text scale, font, icon style or glass saved before or brought by a backup is k
 `lib/models/ios_theme.dart` puts the defaults in their place.
 
 The theme mode goes to the system too: `WindowStyle.swift` sets it on the window, or the file and photo pickers would
-stay light over a dark app. The theme page draws the bottom bar floating and of glass, as the system's own always is.
+stay light over a dark app. The theme page draws the bottom bar floating, and of glass where it is the system's own.
 Its preview stands alone there, as what upstream lists beside it is fixed on iOS or set right below.
 
 ### Leaving the App
