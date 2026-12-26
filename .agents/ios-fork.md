@@ -306,6 +306,7 @@ that upstream did the same: read its new code, then bring the patch up to date, 
 | `11-loon-lines` to `14-surge-lines` | the lines of one format each; `14` has the rules all share | the same |
 | `15-refused-entries` | a module's DNS or host entry the profile refuses, or a `GEOSITE` category the data lacks, goes alone | the same |
 | `16-inline-script-check` | `mitm.readModule` finds the scripts a module carries inline | its `issues` stay empty for such a module |
+| `17-pattern-memory` | a module's patterns without the cache each used one kept, below | upstream's `Pattern` keeps no lazy DFA |
 
 To change one: make a repository of `build/concord/app/concord/crates` outside this one, commit it, edit, then write the
 difference over the patch. `05` to `16` build on each other, so the ones after it may need new context. Unit tests
@@ -336,6 +337,12 @@ Upstream ignores such a rule.
   lists it under `ignored`, with the reason `ruleType`, until it reads it. Then add a `URL-REGEX` rule and send that
   host, on 443, a TLS record with no ClientHello, and HTTPS: the first is closed and the last is served. With
   `NOT,((OR,((PROTOCOL,TLS),(PROTOCOL,HTTP))))` in place of `PROTOCOL,TLS`, bytes that are no TLS are closed.
+
+**A module's patterns.** Each pattern that was tried once keeps its regular expression for as long as the profile runs,
+some 85 KB, and most of that is the cache of a lazy DFA. The change builds them without one, 24 KB each, but for those
+of bodies, where it pays off. Both gave the same answer for 360,000 pairs of pattern and address, in 0.28 µs instead of
+0.17 on average. To check: with a module of over 1,000 patterns, open 400 addresses its rules name and read the
+footprint. In the simulator that was 25 MiB before and 20 after.
 
 ### Modules of Four Apps
 
@@ -423,21 +430,34 @@ Some scripts parse the page they change with `DOMParser`, which upstream's engin
 ### Large Memory in Files
 
 The 50 MiB count a process's own memory, not the pages of a file it maps. So in the tunnel, `ios/Core/file_memory.rs`,
-the Core's global allocator, puts each block of 256 KiB and more in a temporary file of its own, unlinked at once and
-gone when the block is. `flc_file_memory` turns it on before the Core opens; the app does not call it.
+the Core's global allocator, keeps some blocks in temporary files, unlinked at once. `flc_file_memory` turns it on
+before the Core opens; the app does not call it.
 
-- Measured in the simulator with the real Core, six clients and bodies of up to 6 MB, over starting points of 40 to
-  45 MiB: the peak was 58 to 70 MiB on the heap, past 50 every time, and 42 to 49 in files, never past it. Speed was
-  the same. Bodies of 1 MB and less gain about 1 MiB.
+- A block of 256 KiB and more has a file of its own, gone when the block is. Measured in the simulator with the real
+  Core, six clients and bodies of up to 6 MB, over starting points of 40 to 45 MiB: the peak was 58 to 70 MiB on the
+  heap, past 50 every time, and 42 to 49 in files, never past it. Speed was the same.
+- Of the blocks from 8 to 256 KiB, mostly network buffers, the heap holds 4 MiB, and what comes on top shares one file.
+  Large downloads and browsing over 90 connections keep to the heap or just pass it. A burst of 260 connections peaked
+  at 45.5 MiB without the file and 14.5 with it on iOS 27.2, and at 63.0 and 31.6 on iOS 18.6 with `HeapRelief`.
 - A phone counts it the same: in the tunnel of an iPhone 18 Pro on iOS 27.3, 12 MiB of the process's own memory added
   12.0 MiB to the footprint, and 16 MiB in a file added nothing.
-- A block that lives for a moment never reaches the disk, and one rewritten all the time for 40 s was written once.
-  Reserving a file's blocks ahead wrote every byte out and took 11 ms for 1 MiB, so it only looks for
-  256 MB of free disk instead.
+- The system writes a changed page to the disk after 10 to 20 s on a Mac, and after 25 to 30 on an iPhone Duo with
+  iOS 27.3. A block that lives for less never gets there, and one rewritten all the time for 30 s was written once. So
+  a block in the shared file takes the lowest free pages, and once 1 MiB past the last page in use is free, the file is
+  cut off there and made as long as before. On that phone, five bursts of 31 MiB for 1.5 s each wrote nothing, and
+  giving one back took 3 ms. Reserving a file's blocks ahead wrote every byte out and took 11 ms for 1 MiB, so it only
+  looks for 256 MB of free disk instead.
+- iOS counts the file pages a process changes, written to the disk or not, and leaves a disk writes report among the
+  phone's analytics data past 1 GB in 24 hours. It does nothing else to the process. Opening the Core changes 38 MiB,
+  40 s of browsing 1 to 4 more, and a burst as much as it puts in the file.
 - With no file to be had, a full table or little disk, a block comes from the heap as before.
 - Go's memory, for Tailscale, is not in it: its runtime maps its own.
 - `MemoryLog` adds a `[Memory]` line to the Core's log, at info level, each time the footprint has moved by 4 MiB. Go's
   memory is most of `untagged`.
+
+Before iOS 27 the heap also keeps the pages it has freed, and they count until it is asked for them. `HeapRelief` asks
+every 10 s while the footprint is at 16 MiB or more. On iOS 18.6, browsing settled at 17 to 19 MiB instead of 25 to 29,
+for 8 ms of work in a minute. iOS 27 gives them back by itself; iOS 26 was not measured and is treated as older.
 
 ## Tailscale
 

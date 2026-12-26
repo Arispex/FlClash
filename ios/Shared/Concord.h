@@ -21,7 +21,7 @@ uint64_t concord_adopt_fd(int32_t fd);
 int32_t concord_listen(const char *path, const char *token);
 void concord_listen_stop(void);
 
-// Large allocations in files under `directory`, outside the footprint: ios/Core/file_memory.rs.
+// Large allocations, and what a burst adds, in files under `directory`, outside the footprint: ios/Core/file_memory.rs.
 void flc_file_memory(const char *directory);
 uint64_t flc_file_memory_used(void);
 /// Adds a line to the Core's log.

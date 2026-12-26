@@ -239,11 +239,12 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     private func startSampler() {
         let timer = DispatchSource.makeTimerSource(queue: .global())
         timer.schedule(deadline: .now(), repeating: .milliseconds(500), leeway: .milliseconds(100))
-        let memoryLog = MemoryLog()
+        let (memoryLog, heapRelief) = (MemoryLog(), HeapRelief())
         timer.setEventHandler { [peak] in
             let now = flc_footprint()
             peak.withLock { $0 = max($0, now) }
             memoryLog.sample(now)
+            heapRelief.sample(now)
         }
         timer.resume()
         sampler = timer
