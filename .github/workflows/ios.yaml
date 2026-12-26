@@ -81,3 +81,11 @@ jobs:
           path: dist/*-unsigned.ipa
           if-no-files-found: error
           compression-level: 0
+
+      # What a stack trace from this build is read with.
+      - name: Upload symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: SwiftFlClash-ios-symbols-${{ github.sha }}
+          path: dist/*-unsigned.symbols
+          if-no-files-found: error

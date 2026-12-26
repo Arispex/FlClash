@@ -100,6 +100,10 @@ class IosTunnel {
   /// The system asks the user once; the tunnel posts what scripts say.
   Future<void> askNotifications() => _call('askNotifications');
 
+  /// Writes the rule data [name], which the app carries compressed, to [path].
+  Future<void> unpackData(String name, String path) =>
+      _call('unpackData', {'name': name, 'path': path});
+
   /// Has the system let the app go on for a while once it is left.
   Future<void> keepAwake() => _call('keepAwake');
 

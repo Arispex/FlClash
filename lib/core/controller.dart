@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/core.dart';
+import 'package:fl_clash/core/ios/tunnel.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/app.dart';
@@ -50,6 +51,10 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
         // shares with the UI: the files stall frames for over 100 ms.
         if (app case final app?) {
           await app.extractAsset(asset, geoFile.path);
+          continue;
+        }
+        if (iosTunnel case final tunnel?) {
+          await tunnel.unpackData(geoFileName, geoFile.path);
           continue;
         }
         final data = await rootBundle.load(asset);

@@ -45,6 +45,7 @@ final class CorePlugin {
         case "setStyle": WindowStyle.set(arguments as? String)
         case "askNotifications": try await ScriptNoticeCenter.shared.ask()
         case "keepAwake": BackgroundTime.take()
+        case "unpackData": try await RuleData.unpack(arguments)
         case Shared.messageSession, Shared.messageMemory: return try await ask(method)
         default: return FlutterMethodNotImplemented
         }

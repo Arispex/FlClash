@@ -84,7 +84,8 @@ flutter:
   shaders:
     - shaders/flag_globe.frag
   assets:
-    - assets/data/
+    - path: assets/data/
+      platforms: [ android, linux, macos, windows ]
     - assets/fonts/
     - assets/images/
     - assets/images/avatar/

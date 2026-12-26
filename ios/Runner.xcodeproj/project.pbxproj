@@ -186,6 +186,7 @@
 				97C146EA1CF9000F007C117D /* Sources */,
 				97C146EB1CF9000F007C117D /* Frameworks */,
 				97C146EC1CF9000F007C117D /* Resources */,
+				F1C1A5000000000000000034 /* Rule Data */,
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
 				F1C1A5000000000000000006 /* Embed Extensions */,
 				F1C1A5000000000000000033 /* Core Symbols */,
@@ -355,6 +356,24 @@
 			runOnlyForDeploymentPostprocessing = 1;
 			shellPath = /bin/sh;
 			shellScript = "rsync -a --delete \"$CONCORD_LIB_DIR/ConcordCore.framework.dSYM\" \"$DWARF_DSYM_FOLDER_PATH/\"\n";
+		};
+		F1C1A5000000000000000034 /* Rule Data */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"${PROJECT_DIR}/../assets/data/GEOIP.metadb",
+				"${PROJECT_DIR}/../assets/data/GEOSITE.dat",
+			);
+			name = "Rule Data";
+			outputPaths = (
+				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/GEOIP.metadb.xz",
+				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/GEOSITE.dat.xz",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -e\ncompression_tool -encode -a lzma -i \"$SCRIPT_INPUT_FILE_0\" -o \"$SCRIPT_OUTPUT_FILE_0\"\ncompression_tool -encode -a lzma -i \"$SCRIPT_INPUT_FILE_1\" -o \"$SCRIPT_OUTPUT_FILE_1\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

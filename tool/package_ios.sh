@@ -17,13 +17,16 @@ tool/build_ios_core.sh iphoneos
 define=--dart-define=APP_ENV=${APP_ENV:-pre}
 version=$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml)
 mkdir -p dist
+# The names a Dart stack trace needs, kept out of the app: flutter symbolize -d <file> -i <trace>
+symbols=build/ios/symbols
+rm -rf "$symbols"
 
 if [ "$method" = unsigned ]; then
   out=dist/SwiftFlClash-$version-ios-arm64-unsigned.ipa
   # The checkout's own Local.xcconfig stays out of a build for others.
   FLUTTER_XCODE_APP_BUNDLE_ID=$(sed -n 's/^APP_BUNDLE_ID *= *//p' ios/Config/App.xcconfig)
   export FLUTTER_XCODE_APP_BUNDLE_ID FLUTTER_XCODE_APP_TEAM=
-  flutter build ios --release --no-codesign "$define"
+  flutter build ios --release --no-codesign "$define" "--split-debug-info=$symbols"
 
   stage=build/ios/unsigned
   rm -rf "$stage" "$out"
@@ -45,7 +48,8 @@ if [ "$method" = unsigned ]; then
 else
   out=dist/SwiftFlClash-$version-ios-arm64.ipa
   rm -rf build/ios/ipa
-  flutter build ipa --release --export-method "$method" "$define"
+  flutter build ipa --release --export-method "$method" "$define" "--split-debug-info=$symbols"
   cp build/ios/ipa/*.ipa "$out"
 fi
+cp "$symbols/app.ios-arm64.symbols" "${out%.ipa}.symbols"
 echo "$out"

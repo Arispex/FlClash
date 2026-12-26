@@ -42,7 +42,8 @@ elsewhere, the right column must still hold:
 | `lib/providers/actions/setup.dart` | `setListening` starts and stops the tunnel through `iosCore`, with `iosTunnelOptionsProvider`; `restoreService` asks it for a run in progress, and ignores auto run; `_follow` adopts the Core that took over; no apply is split between the two Cores |
 | `lib/enum/enum.dart` | `SupportPlatform` has `IOS`, and the current platform resolves to it |
 | `lib/models/config.dart` | the default dashboard is the phone's on `isMobile` |
-| `lib/core/controller.dart` | the backend falls to `iosBackend` before the desktop one; on iOS the preload waits for the apply |
+| `lib/core/controller.dart` | the backend falls to `iosBackend` before the desktop one; on iOS the preload waits for the apply, and `initGeo` unpacks the rule data |
+| `pubspec.yaml` | `assets/data/` leaves iOS out; see The App's Size |
 | `lib/views/config/general.dart`, `lib/views/usage/usage.dart`, `lib/providers/usage.dart`, `lib/common/recipe.dart` | the settings hidden on iOS; see Settings on iOS |
 | `lib/views/config/network.dart` | the MTU row shows what the tunnel uses |
 | `lib/application.dart` | iOS gets `IosTunnelManager` for `VpnManager` |
@@ -491,6 +492,14 @@ in four places, so a change to the shape goes to all of them:
 - `ios/Controls/Assets.xcassets/Logo.symbolset/logo.svg`: the toggle's symbol. A symbol takes no strokes, so there the
   line is its outline, once each for the weights Ultralight, Regular and Black. With one weight alone, Control Center
   finds no image and leaves the button blank.
+
+## The App's Size
+
+- The app carries the rule data compressed: the Rule Data build phase makes `GEOIP.metadb.xz` and `GEOSITE.dat.xz` of
+  `assets/data/`, 3 MB for 14. `RuleData.swift` unpacks one into the home when it is missing there, as the Core reads
+  it from a plain file. When upstream adds a file to `initGeo`, add it to the phase.
+- `--split-debug-info` keeps the names of Dart functions out of the app, 4 MB. A stack trace in a log then holds only
+  addresses, which `flutter symbolize` reads with the symbols of that very build: keep them for each build others get.
 
 ## The Unsigned IPA
 
