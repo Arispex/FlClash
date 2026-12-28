@@ -31,7 +31,9 @@ struct SwitchVPNIntent: AppIntent {
     static let title: LocalizedStringResource = "Switch VPN"
     static let description = IntentDescription("Turns the VPN on or off.")
 
-    @Parameter(title: "Action", default: .toggle)
+    @Parameter(
+        title: "Action", default: .toggle,
+        requestValueDialog: "\(String(localized: "Toggle the VPN, or turn it on or off?"))")
     var action: VPNAction
 
     static var parameterSummary: some ParameterSummary { Summary("\(\.$action) VPN") }

@@ -553,6 +553,52 @@
         }
       }
     },
+    "Toggle the VPN, or turn it on or off?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toggle the VPN, or turn it on or off?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Alternar, activar o desactivar la VPN?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basculer, activer ou désactiver le VPN ?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN を切り替えますか？オンまたはオフにしますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN을 전환할까요, 켤까요, 끌까요?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переключить, включить или выключить VPN?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换、打开还是关闭 VPN？"
+          }
+        }
+      }
+    },
     "Turn Off": {
       "localizations": {
         "en": {
