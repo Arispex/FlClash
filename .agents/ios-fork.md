@@ -50,6 +50,7 @@ elsewhere, the right column must still hold:
 | `lib/views/dashboard/widgets/memory_info.dart` | the Core's memory comes from the tunnel |
 | `lib/views/config/tailscale.dart`, `lib/views/config/mitm_module_detail.dart` | iOS counts as running TUN, and as `ios` to a module |
 | `lib/providers/actions/core.dart` | `_adoptSession` |
+| `lib/providers/mitm.dart` | `MitmModuleContent` waits while the Core connects, for one not yet initialized answers `not initialized`; ours until upstream orders the two |
 | `lib/providers/actions/system.dart` | `openAppSettings` opens the app's page in the system's Settings |
 | `lib/common/path.dart` | the home directory is the App Group's, the databases stay outside it |
 | `lib/common/system.dart`, `lib/common/link.dart` | `isIOS`, `isMobile`, how the app exits; no link stream |
