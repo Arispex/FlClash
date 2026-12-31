@@ -181,13 +181,6 @@ What a script says with `$notification.post` comes as a system notification, als
 - A tap opens the address the script gave, `http` and `https` only, as upstream's banner does.
 - The simulator has no VPN. On a phone, run a module whose timed script posts every minute, and lock the screen.
 
-### Updating From A Version Before `services/tunnel`
-
-Always On stays on in the system's VPN configuration through such an update, but nothing the tunnel starts from is
-saved until the app has started it once. `LeftOnDemand.swift` turns on-demand off then, so that the system does not
-start the tunnel over and over; the next start in the app turns it on again. It looks only for the file, since before
-the phone's first unlock the file cannot be read.
-
 ## Shortcuts
 
 `ios/Fork/Shortcuts.swift` has two actions, for the Shortcuts app, Siri, Spotlight and the Action button, from iOS 16

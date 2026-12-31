@@ -27,17 +27,6 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         completionHandler(RunError(code: "input", message: "The app group is not available"))
         return
       }
-      if LeftOnDemand.isAll(of: request, in: shared) {
-        Task { @MainActor in
-          do {
-            try await LeftOnDemand.turnOff()
-          } catch {
-            log.error("Turning on-demand off: \(error.localizedDescription, privacy: .public)")
-          }
-          completionHandler(RunError(code: "input", message: "Open the app to start"))
-        }
-        return
-      }
       // Once the tunnel is up the system resolver is the tunnel's own.
       var input: [String: Any] = [
         "shared": shared.path, "network": ["dns": SystemResolver.servers()],
