@@ -1,5 +1,4 @@
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/common/ios_localizations.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/l10n/l10n.dart';
@@ -291,20 +290,11 @@ class GeneralView extends ConsumerWidget {
           select: (state) => state.silentLaunch,
           update: (state, value) => state.copyWith(silentLaunch: value),
         ),
-      if (system.isIOS)
-        ConfigToggleItem(
-          title: (l) => iosAlwaysOn(l).title,
-          selector: onDemandSettingProvider.select((state) => state.enable),
-          onChanged: (ref, value) => ref
-              .read(onDemandSettingProvider.notifier)
-              .update((state) => state.copyWith(enable: value)),
-        )
-      else
-        _appSettingToggle(
-          title: (l) => l.autoRun,
-          select: (state) => state.autoRun,
-          update: (state, value) => state.copyWith(autoRun: value),
-        ),
+      _appSettingToggle(
+        title: (l) => l.autoRun,
+        select: (state) => state.autoRun,
+        update: (state, value) => state.copyWith(autoRun: value),
+      ),
       if (features.contains(HostFeature.minimizeOnExit))
         _appSettingToggle(
           title: (l) => l.minimizeOnExit,
@@ -451,9 +441,7 @@ class GeneralView extends ConsumerWidget {
               features,
               canAutoLaunch: canAutoLaunch,
             ),
-            footer: system.isIOS
-                ? iosAlwaysOn(appLocalizations).desc
-                : appLocalizations.autoRunDesc,
+            footer: appLocalizations.autoRunDesc,
           ),
           generateSection(
             title: appLocalizations.requests,

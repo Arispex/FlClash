@@ -49,8 +49,7 @@ class SetupAction extends _$SetupAction {
     await host.client.beginRun(afterCrash: afterCrash);
     final isOpen = await opened ?? false;
     if (!afterCrash) {
-      // Always On stands in its place on iOS, where a backup may still carry it.
-      final autoRun = !system.isIOS && ref.read(appSettingProvider).autoRun;
+      final autoRun = ref.read(appSettingProvider).autoRun;
       await globalState.safeRun(() => _host.restore(autoRun: autoRun));
     }
     // An extension's Core is there only while its tunnel is up.

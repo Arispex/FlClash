@@ -28,47 +28,6 @@ AppLocalizations localizationsOf(Locale locale, {required bool isIOS}) {
   };
 }
 
-({String title, String desc}) iosAlwaysOn(
-  AppLocalizations localizations,
-) => switch (localizations) {
-  AppLocalizationsZh() => (
-    title: '始终开启',
-    desc: '始终开启会在意外断开或设备重启后自动重连，手动停止时除外。',
-  ),
-  AppLocalizationsJa() => (
-    title: '常時オン',
-    desc: '常時オンは、手動で停止した場合を除き、予期しない切断やデバイスの再起動後に自動で再接続します。',
-  ),
-  AppLocalizationsKo() => (
-    title: '항상 켜기',
-    desc: '항상 켜기는 직접 중지한 경우를 제외하고 예기치 않은 끊김이나 기기 재시동 후 자동으로 다시 연결합니다.',
-  ),
-  AppLocalizationsRu() => (
-    title: 'Всегда включено',
-    desc:
-        'Режим «Всегда включено» восстанавливает подключение после обрыва '
-        'или перезагрузки устройства, если вы не остановили его сами.',
-  ),
-  AppLocalizationsEs() => (
-    title: 'Siempre activo',
-    desc:
-        'Siempre activo restablece la conexión tras un corte inesperado o '
-        'un reinicio del dispositivo, salvo que la detengas tú.',
-  ),
-  AppLocalizationsFr() => (
-    title: 'Toujours actif',
-    desc:
-        'Toujours actif rétablit la connexion après une coupure inattendue '
-        'ou un redémarrage de l’appareil, sauf si vous l’avez arrêtée.',
-  ),
-  _ => (
-    title: 'Always on',
-    desc:
-        'Always on reconnects after an unexpected drop or a device restart, '
-        'unless you stopped it yourself.',
-  ),
-};
-
 mixin _IosName on AppLocalizations {
   String _named(String text) => text.replaceAll(_upstreamName, _iosName);
 

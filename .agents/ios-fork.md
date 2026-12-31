@@ -20,7 +20,7 @@ Files only the fork has, which upstream cannot conflict with:
   `lib/manager/ios_fork_manager.dart` joins it to the app's state.
 - `ios/PacketTunnel/ScriptNotice.swift` and `services/tunnel/src/fork.rs`: the extension's part of the last two.
 - `lib/widgets/app_navigation_dock.dart` and `lib/providers/tab_bar.dart`: the tab bar.
-- `lib/common/ios_localizations.dart`: the app's name in upstream's texts, and the texts of Always On.
+- `lib/common/ios_localizations.dart`: the app's name in upstream's texts.
 - `lib/models/ios_theme.dart`: the defaults drawn in place of settings hidden here.
 - `ios/Core/patches/` and `plugins/setup/setup_hooks/lib/src/ios_core_patches.dart`: see Changes to the Core.
 - `ios/Fork/SwiftIcon.icon` and `assets/images/icon_ios.svg`: the logo. Upstream's icon stays beside it, unused.
@@ -146,7 +146,6 @@ Upstream hides what iOS cannot carry out, by `HostFeature.of`. The fork hides mo
 
 | Setting | On iOS |
 |---|---|
-| Auto run | Always On stands there: the switch of on-demand rules, which with no networks named keep the VPN on. Their page is upstream's. `setup.dart` ignores an auto run a backup carries |
 | Language | the app's page in the system's Settings has it, by `CFBundleLocalizations` and `UIPrefersShowingLanguageSettings` |
 | Text scale | the system's text size counts, with the one it keeps for a single app |
 | Font, filled list icons, liquid glass, navigation bar | the defaults look most like iOS; the bar follows the system's version |
@@ -159,8 +158,9 @@ A text scale, font, icon style or glass saved before or brought by a backup is k
 The theme mode goes to the system too: `WindowStyle.swift` sets it on the window, or the file and photo pickers would
 stay light over a dark app.
 
-Versions before upstream had a client kept Always On in the app's own defaults. `ForkPlugin` tells it once, and
-`IosForkManager` turns the rules on. Drop both once nobody updates from 0.9.7 any more.
+Auto run and on-demand rules are upstream's. Versions before upstream had a client kept an Always On switch in the
+app's own defaults: `ForkPlugin` tells it once, and `IosForkManager` turns the rules on. Drop both
+once nobody updates from 0.9.7 any more.
 
 ### Leaving the App
 
