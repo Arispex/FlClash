@@ -241,12 +241,19 @@ to date, or drop it.
 | `15-refused-entries` | a module's host entry the profile refuses, or a `GEOSITE` category the data lacks, goes alone |
 | `16-inline-script-check` | `mitm.readModule` finds the scripts a module carries inline |
 | `17-pattern-memory` | a module's patterns without the cache each used one kept |
+| `18-listening-interface` | ports that this phone's own apps reach while LAN access is on |
 
 To change them: clone `concord/` outside this repository, `git am` or apply and commit each patch, edit, then write the
 differences over the files. `05` to `16` build on each other, so the ones after one may need new context. Unit tests
 stay out of the patches: some of upstream's own fail where a patch changes what they pin.
 
 To drop one, delete its file, its row and its text here, then build and check again.
+
+**Listening ports.** iOS ties a socket the extension binds to every address, once its tunnel is up, to the interface of
+the network, and a connection from the phone's own loopback then times out. With LAN access on, the Core listens that
+way, so every app that follows the VPN's system proxy to `127.0.0.1` stayed offline. The patch lifts the tie once the
+socket listens. A socket bound to `127.0.0.1`, or opened before the tunnel is up, never had it. To check on a phone:
+switch on LAN access and the VPN's system proxy, start the VPN, and open apps that use the system's HTTP client.
 
 **`PROTOCOL,TLS` and `PROTOCOL,HTTP`.** A Stash module may close the TLS on a host's port 443 that MITM does not
 decrypt, or what is neither, so that an app falls back from a protocol of its own to HTTPS, which the module can read.
