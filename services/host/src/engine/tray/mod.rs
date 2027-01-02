@@ -3,6 +3,8 @@
 mod clients;
 mod groups;
 mod menu;
+#[cfg(target_os = "macos")]
+mod name;
 mod speed;
 
 use std::collections::BTreeMap;
@@ -26,11 +28,11 @@ use crate::relay::Caller;
 use crate::settings::Settings;
 
 pub(super) use self::menu::Command;
+#[cfg(target_os = "macos")]
+use self::name::NAME;
 
-const NAME: &str = match IS_MACOS {
-    true => "SwiftFlClash",
-    false => "FlClash",
-};
+#[cfg(not(target_os = "macos"))]
+const NAME: &str = "FlClash";
 const IS_MACOS: bool = cfg!(target_os = "macos");
 /// The topic that changes with a pick.
 const PROFILES: &str = "profiles";
@@ -265,8 +267,8 @@ impl<P: Platform> Tray<P> {
                 is_dim: IS_MACOS && !run.takes_over,
             },
             tool_tip: match host.developer_build {
-                true => format!("{NAME} Developer\n{}", texts.developer_note),
-                false => NAME.into(),
+                true => format!("{} Developer\n{}", *NAME, texts.developer_note),
+                false => NAME.to_string(),
             },
             title: String::new(),
             menu: self.menu.items(look),

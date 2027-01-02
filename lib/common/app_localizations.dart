@@ -13,7 +13,7 @@ AppLocalizations get currentAppLocalizations =>
     localizationsOf(_currentLocale, isFork: system.isFork);
 
 String appTitle({required bool developerBuild}) {
-  final name = system.isFork ? forkName : appName;
+  final name = system.isFork ? system.ownName : appName;
   return developerBuild
       ? currentAppLocalizations.developerAppTitle(name)
       : name;

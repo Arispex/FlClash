@@ -165,5 +165,6 @@ fn is_of_an_app(target: &Path) -> bool {
     let name = target.file_name().unwrap_or_default().to_string_lossy();
     target.ends_with("FlClash.app/Contents/Helpers/flc")
         || target.ends_with("SwiftFlClash.app/Contents/Helpers/flc")
+        || target.ends_with("SwiftFlClash Debug.app/Contents/Helpers/flc")
         || (name.starts_with("FlClash") && name.ends_with(".AppImage"))
 }

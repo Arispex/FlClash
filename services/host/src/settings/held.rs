@@ -11,7 +11,9 @@ use super::effects::Effects;
 use super::pending::Pending;
 use super::salvage::{decode, overlay};
 use super::store::{damaged, Log, Saver, SettingsStore};
-use super::{former, fresh, legacy, mixed_port, password, read, upgrades, Settings, SETTINGS};
+use super::{
+    beside, former, fresh, legacy, mixed_port, password, read, upgrades, Settings, SETTINGS,
+};
 use crate::{Home, Result};
 
 pub(crate) const VERSION: i64 = 1;
@@ -112,7 +114,7 @@ impl Opened {
         let mut config = config.map(former::renamed).unwrap_or_default();
         legacy::forget(&mut config);
         let mut settings = match config.is_empty() && !installed {
-            true => fresh(),
+            true => beside::start(fresh(), &home.data),
             false => read(SETTINGS, &Json::Object(config.clone())),
         };
         if installed {

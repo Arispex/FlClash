@@ -6,10 +6,11 @@ use objc2_foundation::{
 };
 use tokio::process::Command;
 
-const OWN: [&str; 3] = [
+const OWN: [&str; 4] = [
     "com.follow.clash",
     "com.follow.clash.debug",
     "re.akae.swiftflclash",
+    "re.akae.swiftflclash.debug",
 ];
 
 /// As it was found: one that is moved or replaced while it runs reads differently.
@@ -79,6 +80,7 @@ mod tests {
             ("com.follow.clash", true),
             ("com.follow.clash.debug", true),
             ("re.akae.swiftflclash", true),
+            ("re.akae.swiftflclash.debug", true),
             ("com.follow.clash.host", false),
             ("org.example", false),
         ] {

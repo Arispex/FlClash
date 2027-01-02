@@ -95,9 +95,11 @@ class System {
 
   bool get isIOS => Platform.isIOS;
 
-  /// Where the app goes by [forkName], which on macOS its executable has.
-  late final bool isFork =
-      isIOS || isMacOS && basename(Platform.resolvedExecutable) == forkName;
+  late final String ownName = isMacOS
+      ? basename(Platform.resolvedExecutable)
+      : forkName;
+
+  late final bool isFork = isIOS || isMacOS && ownName.startsWith(forkName);
 
   bool get isOhos => Platform.operatingSystem == 'ohos';
 

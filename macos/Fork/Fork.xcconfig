@@ -1,3 +1,9 @@
 // What this fork's app is called. The identifier also names its data, its settings and its host.
 PRODUCT_NAME = SwiftFlClash
 PRODUCT_BUNDLE_IDENTIFIER = re.akae.swiftflclash
+
+// Every build but a release is another app, which runs beside the one in daily use.
+PRODUCT_NAME[config=Debug] = SwiftFlClash Debug
+PRODUCT_NAME[config=Profile] = SwiftFlClash Debug
+PRODUCT_BUNDLE_IDENTIFIER[config=Debug] = re.akae.swiftflclash.debug
+PRODUCT_BUNDLE_IDENTIFIER[config=Profile] = re.akae.swiftflclash.debug

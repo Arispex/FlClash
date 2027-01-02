@@ -6,6 +6,11 @@ contents="$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH"
 app="$contents/Library/LoginItems/FlClashHost.app"
 plist="$app/Contents/Info.plist"
 
+# Links open the app in daily use.
+if [ "$CONFIGURATION" != Release ]; then
+  plutil -replace CFBundleURLTypes -array "$contents/Info.plist"
+fi
+
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$BUILT_PRODUCTS_DIR/FlClashHost" "$app/Contents/MacOS/"

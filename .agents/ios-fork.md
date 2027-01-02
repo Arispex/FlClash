@@ -351,6 +351,10 @@ the menu bar. Nothing else differs, and nothing of the iOS client's look or syst
 
 - **It lives beside upstream's.** `macos/Fork/Fork.xcconfig` sets the name and the identifier, and the data, settings
   and host follow the identifier. Both use the same default port and the system proxy, so run one at a time.
+- **Every build but a release is SwiftFlClash Debug**, with an identifier of its own, to run beside the app in daily
+  use. A new install of it starts on port 17890 and without keyboard shortcuts (`services/host/src/settings/beside.rs`),
+  and it opens no links. Its name is in the menu bar icon's tooltip. The system proxy, the TUN and a profile's own
+  ports, such as its DNS listener, are still for one app at a time.
 - **`isFork` reads the executable's name on macOS**, not the platform, so that Dart tests on a Mac see upstream's app.
 - **The menu** has the modes in a submenu, the node in use beside each group, and the delays as badges. What an item has
   beyond upstream's is its `TrayExtra`: `services/host/src/engine/tray/menu/fork.rs` fills it, with the words the ARB
@@ -358,14 +362,14 @@ the menu bar. Nothing else differs, and nothing of the iOS client's look or syst
 - **The start, the stop and a group's delay test leave the menu open.** An open menu is never rebuilt: `renew` brings
   its rows up to date by their ids. So a row that comes and goes with the run is always there, hidden, and one without a
   delay keeps the place for it. A test's own answer ends its badge, since the Core tells of the delay only later.
-- **Processes and clients** are the five rows that move the most traffic, the fastest first and sorted again each second.
-  `services/host/src/engine/tray/clients.rs` sums the Core's `connection.watch` by app, helpers included, and by address
-  for other devices. It reads during the whole run while the screens are on, so the menu opens with speeds in it, and
-  forgets a client a minute after its last connection. The rows are always there, hidden while empty, and
+- **Processes and clients** are the five rows that move the most traffic, the fastest first and sorted again each
+  second. `services/host/src/engine/tray/clients.rs` sums the Core's `connection.watch` by app, helpers included, and by
+  address for other devices. It reads during the whole run while the screens are on, so the menu opens with speeds in
+  it, and forgets a client a minute after its last connection. The rows are always there, hidden while empty, and
   `set_tray_clients` fills them without a new menu. A local connection whose process the Core did not find is left out.
 - **A service of the system's counts as the app it works for**, such as WebKit's network process as Safari. The Core
-  tells only its path, which all its processes share, so `services/host/src/desktop/helped_app.rs` finds the one that has
-  the connection's port and asks the system who is responsible for it. That call is in no header, and without it the
+  tells only its path, which all its processes share, so `services/host/src/desktop/helped_app.rs` finds the one that
+  has the connection's port and asks the system who is responsible for it. That call is in no header, and without it the
   service goes by its own name.
 - **The menu has no item for starting at login.** The setting stays in the app.
 - **The icon has the letter of the outbound mode on its corner**, as the menu's badge does.
@@ -378,7 +382,8 @@ the menu bar. Nothing else differs, and nothing of the iOS client's look or syst
 - `build_config.yaml` stays upstream's, which a test pins; `macosFork` gives the Core its name and identifier instead.
 - It is signed ad hoc, for the machine that built it and its architecture. Giving it to others takes a Developer ID
   certificate and notarization. `macos/packaging/` still names upstream's app.
-- To build it: `flutter build macos --release --dart-define=APP_ENV=pre`.
+- To build it for tests: `flutter build macos --profile --dart-define=APP_ENV=pre`, which is as fast as a release. Build
+  with `--release` only for the app in daily use.
 
 ## Known Limits
 

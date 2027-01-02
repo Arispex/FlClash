@@ -2,6 +2,7 @@
 //! models in `lib/models/clash_config.dart` and `lib/models/config.dart`.
 
 mod app;
+mod beside;
 
 pub(crate) mod edits;
 pub(crate) mod effects;
