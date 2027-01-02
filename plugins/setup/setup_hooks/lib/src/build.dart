@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 
 import 'artifact_set.dart';
 import 'dist.dart';
+import 'macos_fork.dart';
 import 'options.dart';
 import 'service_builder.dart';
 import 'target.dart';
@@ -58,15 +59,20 @@ Future<BuildReport> buildPlatform(BuildRequest request) async {
   };
 
   return _locked(rootDir, target.key, () async {
+    final fork = target.os == OS.macOS
+        ? await macosFork(rootDir, config)
+        : null;
     final dist = await runDist(
       rootDir: rootDir,
-      config: config,
+      config: fork?.config ?? config,
       target: target,
+      workspace: fork?.workspace,
     );
     final configFile = p.join(rootDir, 'build_config.yaml');
     final inputs = {
       ...dist.manifest.files,
       ...harnessInputs,
+      ...?fork?.patches,
       if (File(configFile).existsSync()) configFile,
     };
     final ext = target.executableExtension;

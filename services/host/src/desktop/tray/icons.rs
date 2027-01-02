@@ -26,7 +26,17 @@ macro_rules! scales {
 #[cfg(not(windows))]
 pub type Scales = [&'static [u8]; 4];
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+pub fn colored(status: TrayStatus) -> Scales {
+    match status {
+        TrayStatus::Stopped => scales!("swift", "status_1.png"),
+        TrayStatus::Running => scales!("swift", "status_2.png"),
+        TrayStatus::Tun => scales!("swift", "status_3.png"),
+        TrayStatus::Developer => scales!("unix", "status_4.png"),
+    }
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn colored(status: TrayStatus) -> Scales {
     match status {
         TrayStatus::Stopped => scales!("unix", "status_1.png"),
@@ -41,7 +51,7 @@ pub fn colored(status: TrayStatus) -> Scales {
 pub fn template(status: TrayStatus) -> Scales {
     match status {
         TrayStatus::Stopped | TrayStatus::Running | TrayStatus::Tun => {
-            scales!("macos", "status_1.png")
+            scales!("swift", "template.png")
         }
         TrayStatus::Developer => scales!("macos", "status_4.png"),
     }

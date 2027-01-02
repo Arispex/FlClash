@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fl_clash/common/ios_localizations.dart';
+import 'package:fl_clash/common/system.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -11,9 +12,6 @@ const _keptKeys = {
   'coreBlockedByPolicyTip',
   'coreBlockedBySmartAppControlTip',
   'helperCorruptTip',
-  'hostStopped',
-  'mcpKeepsOn',
-  'mcpNote',
   'mitmInstallSystemCaTip',
   'mitmOldSystemCertificateLeftTip',
   'mitmRemoveSystemCertificateTip',
@@ -24,16 +22,19 @@ const _keptKeys = {
   'portableTunUnavailable',
   'sendFromPhonePageTitle',
   'shareQrcodeTip',
-  'systemProxyOffDesc',
-  'systemProxyOnDesc',
   'tunHelperMissingDesc',
-  'tunOffDesc',
-  'tunOnDesc',
   'updateInstallPermissionDesc',
   'updateRestartTip',
 };
 
 final _renamed = <String, String Function(AppLocalizations)>{
+  'hostStopped': (l) => l.hostStopped,
+  'mcpKeepsOn': (l) => l.mcpKeepsOn,
+  'mcpNote': (l) => l.mcpNote,
+  'systemProxyOffDesc': (l) => l.systemProxyOffDesc,
+  'systemProxyOnDesc': (l) => l.systemProxyOnDesc,
+  'tunOffDesc': (l) => l.tunOffDesc,
+  'tunOnDesc': (l) => l.tunOnDesc,
   'captureTurnOnTip': (l) => l.captureTurnOnTip,
   'disclaimerDesc': (l) => l.disclaimerDesc,
   'initFailedTip': (l) => l.initFailedTip,
@@ -137,15 +138,19 @@ void main() {
 
   for (final locale in AppLocalizations.supportedLocales) {
     test('$locale names the app SwiftFlClash on iOS only', () {
-      final upstream = localizationsOf(locale, isIOS: false);
-      final ios = localizationsOf(locale, isIOS: true);
+      final upstream = localizationsOf(locale, isFork: false);
+      final ios = localizationsOf(locale, isFork: true);
 
       expect(ios.localeName, upstream.localeName);
       expect(ios.settings, upstream.settings);
       expect(ios.shareQrcodeTip, upstream.shareQrcodeTip);
       expect(upstream.writeToSystemDesc, contains('Android'));
-      expect(ios.writeToSystemDesc, contains('iOS'));
-      expect(ios.writeToSystemDesc, isNot(contains('Android')));
+      expect(
+        ios.writeToSystemDesc,
+        system.isMacOS
+            ? upstream.writeToSystemDesc
+            : upstream.writeToSystemDesc.replaceAll('Android', 'iOS'),
+      );
       for (final MapEntry(:key, value: text) in _renamed.entries) {
         expect(text(upstream), isNot(contains('SwiftFlClash')), reason: key);
         expect(

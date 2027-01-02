@@ -26,9 +26,9 @@ class AboutView extends ConsumerWidget {
   static const _iosRepository = 'Arispex/FlClash';
   static const _iosTelegram = 't.me/SwiftFlClashCommunity';
 
-  final bool isIOS;
+  final bool isFork;
 
-  const AboutView({super.key, this.isIOS = false});
+  const AboutView({super.key, this.isFork = false});
 
   static const _contributors = [
     Contributor(avatar: 'assets/images/avatar/june2.jpg', name: 'June2'),
@@ -105,10 +105,10 @@ class AboutView extends ConsumerWidget {
         _buildLinkItem(
           leading: buildLeading(AppGlyphs.code),
           title: appLocalizations.project,
-          url: 'https://github.com/${isIOS ? _iosRepository : repository}',
-          label: 'github.com/${isIOS ? _iosRepository : repository}',
+          url: 'https://github.com/${isFork ? _iosRepository : repository}',
+          label: 'github.com/${isFork ? _iosRepository : repository}',
         ),
-        if (isIOS)
+        if (isFork)
           _buildLinkItem(
             leading: buildLeading(AppGlyphs.code),
             title: appName,
@@ -130,8 +130,8 @@ class AboutView extends ConsumerWidget {
         _buildLinkItem(
           leading: buildLeading(AppGlyphs.send),
           title: 'Telegram',
-          url: 'https://${isIOS ? _iosTelegram : 't.me/FlClash'}',
-          label: isIOS ? _iosTelegram : 't.me/FlClash',
+          url: 'https://${isFork ? _iosTelegram : 't.me/FlClash'}',
+          label: isFork ? _iosTelegram : 't.me/FlClash',
         ),
       ],
     );
@@ -183,7 +183,7 @@ class AboutView extends ConsumerWidget {
         ),
         children: [
           _AboutHero(
-            isIOS: isIOS,
+            isFork: isFork,
             onCheckUpdate: selfUpdate ? () => _checkUpdate(context, ref) : null,
             onEnterDeveloperMode: () {
               ref
@@ -208,7 +208,7 @@ class AboutView extends ConsumerWidget {
             title: appLocalizations.otherContributors,
             items: [
               for (final contributor
-                  in isIOS ? const <Contributor>[] : _contributors)
+                  in isFork ? const <Contributor>[] : _contributors)
                 ListItem(
                   leading: Container(
                     width: 40,
@@ -237,12 +237,12 @@ class AboutView extends ConsumerWidget {
 }
 
 class _AboutHero extends StatelessWidget {
-  final bool isIOS;
+  final bool isFork;
   final VoidCallback? onCheckUpdate;
   final VoidCallback onEnterDeveloperMode;
 
   const _AboutHero({
-    required this.isIOS,
+    required this.isFork,
     required this.onCheckUpdate,
     required this.onEnterDeveloperMode,
   });
@@ -267,7 +267,7 @@ class _AboutHero extends StatelessWidget {
               ),
               child: Padding(
                 padding: const EdgeInsets.all(_logoInset),
-                child: isIOS
+                child: isFork
                     ? SvgPicture.asset(
                         'assets/images/icon_ios.svg',
                         width: _logoSize - _logoInset * 2,
@@ -283,7 +283,7 @@ class _AboutHero extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           Text(
-            isIOS ? globalState.packageInfo.appName : appName,
+            isFork ? globalState.packageInfo.appName : appName,
             style: AppTextStyle.title2.of(context, emphasized: true),
           ),
           const SizedBox(height: 10),

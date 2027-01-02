@@ -6,6 +6,7 @@ import 'package:fl_clash/common/print.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
+import 'package:path/path.dart';
 import 'package:system/system.dart' show DeviceInfo;
 
 typedef ProcessRunner =
@@ -23,6 +24,9 @@ enum HostKind {
     _ => throw UnsupportedError('Unsupported platform: $operatingSystem'),
   };
 }
+
+/// `PRODUCT_NAME` in `macos/Fork/Fork.xcconfig` and `APP_NAME` in `ios/Config/Fork.xcconfig`.
+const forkName = 'SwiftFlClash';
 
 /// What a host may lack. The pages leave out what it does.
 enum HostFeature {
@@ -69,10 +73,11 @@ class System {
   @visibleForTesting
   set hostKind(HostKind kind) => _hostKind = kind;
 
+  /// Upstream's updates are another app, so the fork offers none.
   late final Set<HostFeature> features = HostFeature.of(
     hostKind,
     isOhos: isOhos,
-  );
+  ).difference(isFork ? const {HostFeature.selfUpdate} : const {});
 
   bool get isDesktop => hostKind == HostKind.desktop;
 
@@ -89,6 +94,10 @@ class System {
   bool get isLinux => Platform.isLinux;
 
   bool get isIOS => Platform.isIOS;
+
+  /// Where the app goes by [forkName], which on macOS its executable has.
+  late final bool isFork =
+      isIOS || isMacOS && basename(Platform.resolvedExecutable) == forkName;
 
   bool get isOhos => Platform.operatingSystem == 'ohos';
 

@@ -50,10 +50,9 @@ void main() {
         File(p.join(workspace, path)).readAsStringSync();
     expect(read('crates/one/src/lib.rs'), 'second\n');
     expect(read('crates/one/src/kept.rs'), 'kept\n');
-    expect(
-      FileSystemEntity.isLinkSync(p.join(workspace, 'crates', 'two')),
-      isTrue,
-    );
+    final other = p.join(workspace, 'crates', 'two', 'src');
+    expect(FileSystemEntity.isLinkSync(other), isFalse);
+    expect(FileSystemEntity.isLinkSync(p.join(other, 'lib.rs')), isTrue);
     expect(file('concord/crates/one/src/lib.rs').readAsStringSync(), 'one\n');
   });
 

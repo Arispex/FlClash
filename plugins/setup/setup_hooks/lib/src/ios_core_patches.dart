@@ -8,8 +8,9 @@ import 'util.dart';
 const _registry =
     'source = "registry+https://github.com/rust-lang/crates.io-index"\n';
 
-/// The Concord workspace an iOS build compiles: links to the files of [concord], but for those the patches in
-/// `ios/Core/patches` change, which are written out patched. Without patches it is [concord] itself.
+/// The Concord workspace the iOS and macOS builds compile: links to the files of [concord], but for those the
+/// patches in `ios/Core/patches` change, which are written out patched. Folders are no links, which `xtask dist`
+/// refuses. Without patches it is [concord] itself.
 Future<String> patchedConcord(
   String rootDir,
   String concord,
@@ -159,10 +160,10 @@ void _mirror(
   final names = {
     for (final entry in Directory(source).listSync(followLinks: false))
       p.basename(entry.path),
-  }..removeAll(const ['.git', 'target']);
+  }..removeAll(path.isEmpty ? const ['.git', 'target'] : const []);
   for (final entry in Directory(there).listSync(followLinks: false)) {
     final name = p.basename(entry.path);
-    if (!names.contains(name) && name != 'target') {
+    if (!names.contains(name) && (path.isNotEmpty || name != 'target')) {
       entry.deleteSync(recursive: true);
     }
   }
@@ -172,7 +173,7 @@ void _mirror(
     final text = changed[inner];
     if (text != null) {
       _write(link, text);
-    } else if (changed.keys.any((file) => p.isWithin(inner, file))) {
+    } else if (FileSystemEntity.isDirectorySync(p.join(source, name))) {
       _mirror(concord, workspace, changed, inner);
     } else if (!FileSystemEntity.isLinkSync(link)) {
       if (FileSystemEntity.typeSync(link) != FileSystemEntityType.notFound) {

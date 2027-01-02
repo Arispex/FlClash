@@ -34,6 +34,7 @@ Future<Dist> runDist({
   required String rootDir,
   required BuildConfig config,
   required Target target,
+  String? workspace,
 }) async {
   final out = distOut(rootDir, target);
   final macos = target.os == OS.macOS;
@@ -46,7 +47,7 @@ Future<Dist> runDist({
       out: out,
       infoPlist: macos ? writeInfoPlist(rootDir, config.coreBundleId) : null,
     ),
-    workingDirectory: p.join(rootDir, concordDir),
+    workingDirectory: workspace ?? p.join(rootDir, concordDir),
     environment: distEnvironment(
       config,
       sdkRoot: macos ? macosSdkRoot() : null,

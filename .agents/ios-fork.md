@@ -2,7 +2,8 @@
 
 This fork ships upstream's iOS client as SwiftFlClash, with its own name, more of the system's look, and fixes to how
 the Core reads modules. Read this before merging upstream and before changing anything only the fork has. How the client
-works is upstream's, in `architecture.md`; building is in `commands.md`, under iOS.
+works is upstream's, in `architecture.md`; building is in `commands.md`, under iOS. The fork's macOS app is a trial with
+far less of its own; see The macOS Trial.
 
 Two rules keep merges cheap:
 
@@ -26,6 +27,8 @@ Files only the fork has, which upstream cannot conflict with:
 - `ios/Core/patches/` and `plugins/setup/setup_hooks/lib/src/ios_core_patches.dart`: see Changes to the Core.
 - `ios/Fork/SwiftIcon.icon` and `assets/images/icon_ios.svg`: the logo. Upstream's icon stays beside it, unused.
 - `ios/Config/Fork.xcconfig`: the name SwiftFlClash and the extensions' identifiers `.tunnel` and `.widget`.
+- `macos/Fork/`, `assets/images/tray/swift/` and `plugins/setup/setup_hooks/lib/src/macos_fork.dart`: see The macOS
+  Trial.
 - `.github/README.md` and its English copy `.github/README_en.md`. GitHub shows the first instead of the root one, which
   is upstream's.
 - `.github/workflows/ios.yaml` and `.github/ios_signing.md`: the unsigned IPA.
@@ -52,6 +55,11 @@ Shared files the fork edits. After a conflict, or when upstream moved the code e
 | `lib/providers/actions/system.dart` | `openAppSettings` opens the app's page in the system's Settings |
 | `lib/pages/editor_view.dart`, `plugins/code_forge/lib/code_forge/code_area.dart` | the editor's keyboard follows the theme |
 | `plugins/setup/setup_hooks/lib/src/ios_core.dart` | builds the workspace `patchedConcord` returns; the certificate carries the app's name |
+| `macos/Runner/Configs/AppInfo.xcconfig`, `macos/Runner/Info.plist`, `macos/Runner.xcodeproj/project.pbxproj` | includes `Fork.xcconfig` last; the display name is `PRODUCT_NAME`; `AppIcon.icon` is the one in `macos/Fork` |
+| `services/door/src/resident/bundle.rs` | `OWN` has the fork's identifier, without which its host finds no data |
+| `services/host/src/engine/tray/mod.rs`, `services/host/src/desktop/system/mod.rs`, `services/host/src/desktop/cli/link.rs`, `services/host/src/desktop/tray/icons.rs` | the fork's name and menu bar images on macOS |
+| `lib/common/system.dart` | `isFork`, and no `selfUpdate` where it holds |
+| `plugins/setup/setup_hooks/lib/src/build.dart`, `plugins/setup/setup_hooks/lib/src/dist.dart` | the Core for macOS is built from what `macosFork` returns |
 | `.github/ISSUE_TEMPLATE/` | the forms ask about iOS only and link to the fork's Telegram group; keep upstream's file names, which `issue-gate.test.js` reads |
 
 List the current set with `git diff --stat --diff-filter=M origin/main HEAD`.
@@ -223,10 +231,11 @@ on. They run in the app's process, which the system starts in the background whe
 ## Changes to the Core
 
 `ios/Core/patches/` holds every change, a patch file per topic. `ios_core_patches.dart` applies them in the order of
-their names to copies of the files they name, in `build/concord/patched`, and links to the submodule for the rest. A
-folder there, as `jaq-json`, patches the crate of that name, which Concord takes from the registry. The build stops at a
-patch that no longer applies. A stop is not proof that upstream did the same: read its new code, then bring the patch up
-to date, or drop it.
+their names to copies of the files they name, in `build/concord/patched`, and links to the submodule for the rest. Only
+files are links: `xtask dist`, which builds the Core for macOS, refuses a linked folder. A folder among the patches, as
+`jaq-json`, patches the crate of that name, which Concord takes from the registry. The build stops at a patch that no
+longer applies. A stop is not proof that upstream did the same: read its new code, then bring the patch up to date, or
+drop it.
 
 | Patch | What it is for |
 |---|---|
@@ -297,11 +306,11 @@ returned freed pages itself. All of that is gone: scripts run in upstream's Quic
 take it from there. The About page and the app's texts say it too.
 
 The ARB files keep saying FlClash, so that a merge does not conflict in seven languages. `localizationsOf` puts a mixin
-over the generated class of each language on iOS, and the mixin replaces the name in the texts it overrides. When
+over the generated class of each language in the fork, and the mixin replaces the name in the texts it overrides. When
 upstream adds a text that names the app, the test fails until its key is in one of two places:
 
-- shown on iOS: an override in the mixin and an entry in the test's `_renamed`.
-- never shown on iOS, or about FlClash on another device, as `shareQrcodeTip` is: the test's `_keptKeys`.
+- shown on iOS or macOS: an override in the mixin and an entry in the test's `_renamed`.
+- never shown on either, or about FlClash on another device, as `shareQrcodeTip` is: the test's `_keptKeys`.
 
 A new language needs its class in `localizationsOf`; the test covers every supported locale and fails without it.
 
@@ -312,11 +321,14 @@ logs are built from it, so renaming it would lose old backups. An exported MITM 
 
 The mark is an S in the manner of upstream's F: one round-ended line at 30°, ending in the dot. The SVGs are the source,
 written by hand; `tool/generate_app_icons.dart` makes upstream's icons and does not touch them. The same path and circle
-are in four places, and a change to the shape goes to all of them:
+are in six places, and a change to the shape goes to all of them:
 
 - `ios/Fork/SwiftIcon.icon/Assets/`: the orange gradient on a white plate, or on a dark one for the dark style, and
   white on the dark plate for the tinted one. `ictool`, inside Xcode's Icon Composer, renders each style to a PNG.
 - `assets/images/icon_ios.svg`: the mark alone, for the About page.
+- `macos/Fork/AppIcon.icon/Assets/`: the same files for macOS, whose icon must name its own platform.
+- `macos/Fork/Tray/`: the menu bar's images, in black for a template and in upstream's colors for stopped, running and
+  TUN. Render each at 18 points, in scales 1 to 4, to `assets/images/tray/swift/`.
 - `.github/assets/hero.svg`: the README banner.
 - `ios/Widget/Assets.xcassets/FlClash.symbolset/FlClash.svg`: the toggle's symbol. A symbol takes no strokes, so there
   the line is its outline, once each for the weights Ultralight, Regular and Black. With one weight alone, Control
@@ -330,6 +342,20 @@ are in four places, and a change to the shape goes to all of them:
 - It runs upstream's packager and takes the Flutter version from `build.yaml`. Its runner and Xcode are its own: an SDK
   older than iOS 27 may lay the tab bar out differently on iPhone Duo. Move both together.
 - The app starts the tunnel as its own bundle ID plus `.tunnel`. The toggle is `.widget`, and the app works without it.
+
+## The macOS Trial
+
+The macOS app is upstream's under the fork's name, logo and About page, with the patched Core. Nothing else differs, and
+nothing of the iOS client's look or system features is in it.
+
+- **It lives beside upstream's.** `macos/Fork/Fork.xcconfig` sets the name and the identifier, and the data, settings
+  and host follow the identifier. Both use the same default port and the system proxy, so run one at a time.
+- **`isFork` reads the executable's name on macOS**, not the platform, so that Dart tests on a Mac see upstream's app.
+- **It offers no updates.** Upstream's image has another identifier, and the install would fail after the download.
+- `build_config.yaml` stays upstream's, which a test pins; `macosFork` gives the Core its name and identifier instead.
+- It is signed ad hoc, for the machine that built it and its architecture. Giving it to others takes a Developer ID
+  certificate and notarization. `macos/packaging/` still names upstream's app.
+- To build it: `flutter build macos --release --dart-define=APP_ENV=pre`.
 
 ## Known Limits
 

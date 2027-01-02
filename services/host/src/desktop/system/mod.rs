@@ -38,7 +38,10 @@ use crate::access;
 use crate::passwords::{Password, Passwords};
 
 /// Names the app, and what it registers with the system.
-const APP: &str = "FlClash";
+const APP: &str = match cfg!(target_os = "macos") {
+    true => "SwiftFlClash",
+    false => "FlClash",
+};
 /// How long the last session on an address may take to give it up.
 const FREE_WITHIN: Duration = Duration::from_secs(1);
 const FREE_CHECKED_EVERY: Duration = Duration::from_millis(20);

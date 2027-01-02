@@ -10,18 +10,21 @@ import 'package:prism_ui/l10n.dart';
 var _currentLocale = const Locale('en');
 
 AppLocalizations get currentAppLocalizations =>
-    localizationsOf(_currentLocale, isIOS: system.isIOS);
+    localizationsOf(_currentLocale, isFork: system.isFork);
 
-String appTitle({required bool developerBuild}) => developerBuild
-    ? currentAppLocalizations.developerAppTitle(appName)
-    : appName;
+String appTitle({required bool developerBuild}) {
+  final name = system.isFork ? forkName : appName;
+  return developerBuild
+      ? currentAppLocalizations.developerAppTitle(name)
+      : name;
+}
 
 AppLocalizations loadAppLocalizations(Locale locale) {
   _currentLocale = AppLocalizations.delegate.isSupported(locale)
       ? locale
       : const Locale('en');
   Intl.defaultLocale = Intl.canonicalizedLocale(_currentLocale.toString());
-  return localizationsOf(_currentLocale, isIOS: system.isIOS);
+  return localizationsOf(_currentLocale, isFork: system.isFork);
 }
 
 // AppLocalizations.delegate would not move currentAppLocalizations along.

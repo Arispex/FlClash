@@ -1,0 +1,3 @@
+// What this fork's app is called. The identifier also names its data, its settings and its host.
+PRODUCT_NAME = SwiftFlClash
+PRODUCT_BUNDLE_IDENTIFIER = re.akae.swiftflclash

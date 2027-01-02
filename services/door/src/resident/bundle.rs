@@ -6,7 +6,11 @@ use objc2_foundation::{
 };
 use tokio::process::Command;
 
-const OWN: [&str; 2] = ["com.follow.clash", "com.follow.clash.debug"];
+const OWN: [&str; 3] = [
+    "com.follow.clash",
+    "com.follow.clash.debug",
+    "re.akae.swiftflclash",
+];
 
 /// As it was found: one that is moved or replaced while it runs reads differently.
 #[derive(Clone, Debug)]
@@ -74,6 +78,7 @@ mod tests {
         for (id, found) in [
             ("com.follow.clash", true),
             ("com.follow.clash.debug", true),
+            ("re.akae.swiftflclash", true),
             ("com.follow.clash.host", false),
             ("org.example", false),
         ] {

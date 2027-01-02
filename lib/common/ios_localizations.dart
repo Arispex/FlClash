@@ -1,3 +1,4 @@
+import 'package:fl_clash/common/system.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/l10n/l10n_en.dart';
 import 'package:fl_clash/l10n/l10n_es.dart';
@@ -9,13 +10,12 @@ import 'package:fl_clash/l10n/l10n_zh.dart';
 import 'package:flutter/widgets.dart';
 
 const _upstreamName = 'FlClash';
-const _iosName = 'SwiftFlClash';
 
-/// The localizations of [locale], under the app's own name on iOS. The ARB
+/// The localizations of [locale], under the app's own name in the fork. The ARB
 /// files stay upstream's, so a merge does not conflict in every language.
-AppLocalizations localizationsOf(Locale locale, {required bool isIOS}) {
+AppLocalizations localizationsOf(Locale locale, {required bool isFork}) {
   final localizations = lookupAppLocalizations(locale);
-  if (!isIOS) return localizations;
+  if (!isFork) return localizations;
   return switch (localizations) {
     AppLocalizationsEn() => _IosEn(),
     AppLocalizationsEs() => _IosEs(),
@@ -29,7 +29,7 @@ AppLocalizations localizationsOf(Locale locale, {required bool isIOS}) {
 }
 
 mixin _IosName on AppLocalizations {
-  String _named(String text) => text.replaceAll(_upstreamName, _iosName);
+  String _named(String text) => text.replaceAll(_upstreamName, forkName);
 
   @override
   String get captureTurnOnTip => _named(super.captureTurnOnTip);
@@ -72,8 +72,30 @@ mixin _IosName on AppLocalizations {
   String get tailnetSuspendedDesc => _named(super.tailnetSuspendedDesc);
 
   @override
-  String get writeToSystemDesc =>
-      super.writeToSystemDesc.replaceAll('Android', 'iOS');
+  String get hostStopped => _named(super.hostStopped);
+
+  @override
+  String get mcpKeepsOn => _named(super.mcpKeepsOn);
+
+  @override
+  String get mcpNote => _named(super.mcpNote);
+
+  @override
+  String get systemProxyOffDesc => _named(super.systemProxyOffDesc);
+
+  @override
+  String get systemProxyOnDesc => _named(super.systemProxyOnDesc);
+
+  @override
+  String get tunOffDesc => _named(super.tunOffDesc);
+
+  @override
+  String get tunOnDesc => _named(super.tunOnDesc);
+
+  @override
+  String get writeToSystemDesc => system.isMacOS
+      ? super.writeToSystemDesc
+      : super.writeToSystemDesc.replaceAll('Android', 'iOS');
 
   @override
   String mitmClientSourceRisk(Object addresses) =>

@@ -25,7 +25,10 @@ use crate::settings::Settings;
 
 pub(super) use self::menu::Command;
 
-const NAME: &str = "FlClash";
+const NAME: &str = match IS_MACOS {
+    true => "SwiftFlClash",
+    false => "FlClash",
+};
 const IS_MACOS: bool = cfg!(target_os = "macos");
 /// The topic that changes with a pick.
 const PROFILES: &str = "profiles";

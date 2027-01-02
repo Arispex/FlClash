@@ -12,3 +12,5 @@ PRODUCT_BUNDLE_IDENTIFIER = com.follow.clash
 
 // The copyright displayed in application information
 PRODUCT_COPYRIGHT = Copyright © 2023 com.follow. All rights reserved.
+
+#include "../../Fork/Fork.xcconfig"

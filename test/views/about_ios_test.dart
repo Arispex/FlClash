@@ -32,7 +32,7 @@ void main() {
             HostFeature.of(isIOS ? HostKind.tunnelExtension : HostKind.desktop),
           ),
         ],
-        child: TestApp(child: AboutView(isIOS: isIOS)),
+        child: TestApp(child: AboutView(isFork: isIOS)),
       ),
     );
     await tester.pump();
