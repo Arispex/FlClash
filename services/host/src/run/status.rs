@@ -249,6 +249,8 @@ pub(crate) struct Look {
     pub suspended: bool,
     pub network: Option<Network>,
     pub tun_failed: bool,
+    /// Whether the system's traffic comes to the Core, which a run alone does not bring about.
+    pub takes_over: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -268,6 +270,12 @@ impl Status {
     /// They go direct only before any config: the empty one refuses them, which is told.
     fn has_routes(&self) -> bool {
         self.running && self.applied != Applied::Nothing
+    }
+
+    /// A proxy about to be set counts, so that a change of it does not show as its end.
+    fn takes_over(&self) -> bool {
+        let has_proxy = matches!(self.proxy, Takeover::On | Takeover::Pending);
+        self.running && !self.suspended && (has_proxy || self.tun == Takeover::On)
     }
 
     pub fn takes_requests(&self) -> bool {
@@ -509,6 +517,7 @@ impl Shown {
             suspended: state.0.suspended,
             network: state.0.network.clone(),
             tun_failed: state.0.tun.is_failed(),
+            takes_over: state.0.takes_over(),
         };
         tell(&self.look, look);
         self.edits.send_replace(());

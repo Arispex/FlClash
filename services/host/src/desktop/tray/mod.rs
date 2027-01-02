@@ -48,6 +48,9 @@ pub enum TrayStatus {
 pub struct TrayImage {
     pub status: TrayStatus,
     pub template: bool,
+    /// Only macOS draws these.
+    pub letter: Option<char>,
+    pub is_dim: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

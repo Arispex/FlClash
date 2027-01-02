@@ -12,6 +12,7 @@ use tokio::sync::mpsc::unbounded_channel;
 use tokio::sync::watch;
 
 use self::groups::{Groups, Wanted};
+use self::menu::fork::letter;
 use self::menu::{Look, Menu};
 use super::actions::Action;
 use super::control::Engine;
@@ -118,6 +119,9 @@ impl<P: Platform> Tray<P> {
                 }
             }
         });
+        let (engine, groups) = (self.engine.clone(), self.groups.clone());
+        self.engine
+            .spawn(async move { groups.follow_tests(&engine).await });
         let (sees, seen) = watch::channel(true);
         let (platform, engine) = (self.platform.clone(), self.engine.clone());
         let speeds = self.speeds.clone();
@@ -213,13 +217,12 @@ impl<P: Platform> Tray<P> {
 
     /// Without the title, which changes by itself.
     fn content(&mut self, settings: &Settings) -> TrayContent {
-        let (app, patch) = (settings.app(), settings.patch());
+        let patch = settings.patch();
         let host = &self.engine.sources.host;
         let run = self.engine.core.run().shown().look().borrow().clone();
         let is_running = run.started_at.is_some();
         let tun = settings.asks_for_tun();
         let texts = self.engine.sources.texts(settings);
-        let is_monochrome = app["monochromeTrayIcon"] == true;
         let text = |value: &serde_json::Value| value.as_str().unwrap_or_default().to_owned();
         let sort = text(&settings.proxies_style()["sortType"]);
         let (mode, test_url) = (text(&patch["mode"]), text(&patch["test-url"]));
@@ -229,13 +232,9 @@ impl<P: Platform> Tray<P> {
             is_running,
             paused_in: (is_running && run.suspended).then_some(run.network.as_ref()),
             mode: &mode,
-            shows_speed: app["showTrayTitle"] == true,
-            is_monochrome,
             tun,
             system_proxy: settings.network()["systemProxy"] == true,
-            auto_launch: self
-                .platform
-                .can_autostart()
+            auto_launch: (!IS_MACOS && self.platform.can_autostart())
                 .then(|| at_login.unwrap_or(settings.starts_by_itself())),
             shortcuts: self.shortcuts(settings),
             groups: match IS_MACOS {
@@ -257,7 +256,9 @@ impl<P: Platform> Tray<P> {
             id: self.id.clone(),
             image: TrayImage {
                 status,
-                template: IS_MACOS && is_monochrome,
+                template: IS_MACOS,
+                letter: IS_MACOS.then(|| letter(&mode)).flatten(),
+                is_dim: IS_MACOS && !run.takes_over,
             },
             tool_tip: match host.developer_build {
                 true => format!("{NAME} Developer\n{}", texts.developer_note),

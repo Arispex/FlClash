@@ -40,6 +40,7 @@ pub(super) fn draw_badge(badge: &TrayBadge, end: f64, bounds: NSRect) -> f64 {
     let width = width(&badge.text);
     let fill = match badge.tone {
         TrayTone::Blue => NSColor::systemBlueColor(),
+        TrayTone::Gray => NSColor::colorWithWhite_alpha(0.65, 1.0),
         TrayTone::Green => NSColor::systemGreenColor(),
         TrayTone::Orange => NSColor::systemOrangeColor(),
         TrayTone::Red => NSColor::systemRedColor(),
@@ -76,43 +77,56 @@ pub(super) fn draw_note(note: &str, x: f64, width: f64, color: &NSColor, bounds:
     NSRect::new(NSPoint::new(0.0, NOTE_MARGIN), size)
 }
 
-/// Gives the rows of `menu`, which is open, the badges of `items`. It keeps its rows
-/// and their order, though the menu that replaces it may have others.
-pub(super) fn renew_badges(menu: &NSMenu, items: &[TrayItem]) {
-    let mut badges = HashMap::new();
-    collect(items, &mut badges);
-    renew(menu, &badges);
+/// Of a menu that is open, whose rows stay as they are, whatever the next one has.
+pub(super) fn renew(menu: &NSMenu, items: &[TrayItem]) {
+    let mut by_id = HashMap::new();
+    collect(items, &mut by_id);
+    renew_rows(menu, &by_id);
 }
 
-fn collect<'a>(items: &'a [TrayItem], badges: &mut HashMap<u32, &'a TrayBadge>) {
+fn collect<'a>(items: &'a [TrayItem], by_id: &mut HashMap<u32, &'a TrayItem>) {
     for item in items {
-        if let Some(badge) = item.extra.badge.as_ref().filter(|_| item.id != 0) {
-            badges.insert(item.id, badge);
+        if item.id != 0 {
+            by_id.insert(item.id, item);
         }
-        collect(&item.items, badges);
+        collect(&item.items, by_id);
     }
 }
 
-fn renew(menu: &NSMenu, badges: &HashMap<u32, &TrayBadge>) {
+fn renew_rows(menu: &NSMenu, by_id: &HashMap<u32, &TrayItem>) {
     let tray = menu.downcast_ref::<TrayMenu>();
     for (index, item) in menu.itemArray().iter().enumerate() {
         if let Some(submenu) = item.submenu() {
-            renew(&submenu, badges);
+            renew_rows(&submenu, by_id);
         }
-        let Some(badge) = badges.get(&(item.tag() as u32)) else {
+        let Some(entry) = by_id.get(&(item.tag() as u32)) else {
             continue;
         };
-        match item
-            .view()
+        item.setHidden(entry.extra.is_hidden);
+        let view = item.view();
+        match view
             .as_deref()
             .and_then(|view| view.downcast_ref::<ItemView>())
         {
-            Some(view) => view.set_badge(badge),
+            Some(view) => view.renew(entry),
             None => {
                 if let Some(tray) = tray {
-                    tray.set_pending_badge(index, badge);
+                    tray.renew_pending(index, entry);
                 }
             }
+        }
+    }
+    hide_spare_separators(menu);
+}
+
+pub(super) fn hide_spare_separators(menu: &NSMenu) {
+    let mut follows_one = true;
+    for item in menu.itemArray().iter() {
+        if item.isSeparatorItem() {
+            item.setHidden(follows_one);
+            follows_one = true;
+        } else if !item.isHidden() {
+            follows_one = false;
         }
     }
 }

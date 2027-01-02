@@ -37,7 +37,7 @@ impl Watched {
         let settings = self.settings.borrow_and_update();
         let app = settings.as_ref().map(|(settings, _)| settings.app());
         Wanted {
-            is_shown: app.is_some_and(|app| app["showTrayTitle"] == true),
+            is_shown: app.is_some(),
             only_proxy: app.map_or(Json::Null, |app| app["onlyStatisticsProxy"].clone()),
             started_at: self.look.borrow_and_update().started_at,
             is_seen: *self.seen.borrow_and_update(),

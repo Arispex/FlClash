@@ -10,7 +10,7 @@ const HELPER_NAMES: &str = "../helper/names.txt";
 const RUNNER: &str = "../../windows/runner";
 
 /// The field in `engine/texts.rs`, and the key it has in the app's texts.
-const TEXTS: [(&str, &str); 42] = [
+const TEXTS: [(&str, &str); 40] = [
     ("show", "show"),
     ("start", "start"),
     ("stop", "stop"),
@@ -20,8 +20,6 @@ const TEXTS: [(&str, &str); 42] = [
     ("wired", "wiredNetwork"),
     ("other_wifi", "otherWifi"),
     ("suspended", "suspended"),
-    ("speed_statistics", "speedStatistics"),
-    ("monochrome_icon", "monochromeIcon"),
     ("rule", "rule"),
     ("global", "global"),
     ("direct", "direct"),

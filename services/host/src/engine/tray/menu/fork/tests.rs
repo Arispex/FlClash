@@ -9,14 +9,43 @@ fn look(language: &str) -> Look<'static> {
         is_running: false,
         paused_in: None,
         mode: "global",
-        shows_speed: false,
-        is_monochrome: false,
         tun: false,
         system_proxy: false,
         auto_launch: None,
         shortcuts: BTreeMap::from([(Action::RuleMode, "⌘R".into())]),
         groups: vec![],
     }
+}
+
+#[test]
+fn starting_and_stopping_are_one_item_that_leaves_the_menu_open() {
+    let mut menu = Menu::default();
+    let mut shown = |is_running| {
+        let look = Look {
+            is_running,
+            ..look("en")
+        };
+        let mut items = menu.items(look).into_iter();
+        items.find(|item| item.extra.stays_open).unwrap()
+    };
+    let (start, stop) = (shown(false), shown(true));
+    assert_eq!([&*start.label, &*stop.label], ["Start", "Stop"]);
+    assert_eq!(start.id, stop.id);
+}
+
+#[test]
+fn what_needs_a_run_is_there_but_hidden_without_one() {
+    let hidden = |is_running| {
+        let look = Look {
+            is_running,
+            ..look("en")
+        };
+        let items = Menu::default().items(look).into_iter();
+        let hidden = items.filter(|item| item.extra.is_hidden);
+        hidden.map(|item| item.label).collect::<Vec<_>>()
+    };
+    assert_eq!(hidden(false), ["System proxy", "TUN"]);
+    assert!(hidden(true).is_empty());
 }
 
 #[test]
@@ -51,9 +80,10 @@ fn a_group_shows_its_node_and_tests_its_own_members() {
                 ("Two".into(), Some(600)),
                 ("Three".into(), Some(-1)),
                 ("Four".into(), None),
+                ("Five".into(), Some(TESTING)),
             ],
             is_cut: false,
-            size: 4,
+            size: 5,
         },
     );
     assert_eq!(item.detail.as_deref(), Some("One"));
@@ -76,15 +106,18 @@ fn a_group_shows_its_node_and_tests_its_own_members() {
             badge("600 ms", TrayTone::Orange),
             badge("Timeout", TrayTone::Red),
             badge("", TrayTone::Red),
+            badge("...", TrayTone::Gray),
         ]
     );
 }
 
 #[test]
 fn every_language_of_the_app_has_its_own_words() {
-    let english = words("en").show_window;
+    let english = words("en");
     for language in ["es", "fr", "ja", "ko", "ru", "zh"] {
         assert_eq!(Texts::of(language).language, language);
-        assert_ne!(words(language).show_window, english, "{language}");
+        let words = words(language);
+        assert_ne!(words.show_window, english.show_window, "{language}");
+        assert_ne!(words.copy_command, english.copy_command, "{language}");
     }
 }

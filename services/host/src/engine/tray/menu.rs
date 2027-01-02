@@ -1,6 +1,6 @@
 //! What the tray shows, and what each of its items does.
 
-mod fork;
+pub(super) mod fork;
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -16,13 +16,8 @@ const TIMED_OUT: i32 = -1;
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(in crate::engine) enum Command {
     Act(Action),
-    /// Turns the setting at this path over.
-    Toggle(&'static str),
     StartAtLogin(bool),
-    Pick {
-        group: String,
-        proxy: String,
-    },
+    Pick { group: String, proxy: String },
     TestGroup(String),
     Show,
     ShowProxies,
@@ -35,8 +30,6 @@ pub(super) struct Look<'a> {
     /// Where the run is paused, None inside while there is no network.
     pub paused_in: Option<Option<&'a Network>>,
     pub mode: &'a str,
-    pub shows_speed: bool,
-    pub is_monochrome: bool,
     pub tun: bool,
     pub system_proxy: bool,
     /// None where the system cannot do it.
@@ -108,6 +101,7 @@ impl Menu {
         } else {
             texts.start
         };
+        let is_macos = cfg!(target_os = "macos");
         let mut items = vec![];
         if let Some(network) = look.paused_in {
             items.push(self.action(&paused(texts, network), Command::Show));
@@ -116,27 +110,18 @@ impl Menu {
             }
             items.push(self.separator());
         }
-        let is_macos = cfg!(target_os = "macos");
-        let show = match is_macos {
-            true => fork::words(texts.language).show_window,
-            false => texts.show,
+        let words = fork::words(texts.language);
+        let (show, copy) = match is_macos {
+            true => (words.show_window, words.copy_command),
+            false => (texts.show, texts.copy_env),
         };
         items.push(hint(Action::View, self.action(show, Command::Show)));
         if is_macos {
             items.push(self.separator());
         }
-        items.push(hint(
-            Action::Start,
-            self.checkbox(running, false, act(Action::Start)),
-        ));
-        if is_macos {
-            let speed = Command::Toggle("/appSettingProps/showTrayTitle");
-            let monochrome = Command::Toggle("/appSettingProps/monochromeTrayIcon");
-            items.extend([
-                self.checkbox(texts.speed_statistics, look.shows_speed, speed),
-                self.checkbox(texts.monochrome_icon, look.is_monochrome, monochrome),
-            ]);
-        }
+        let mut start = self.checkbox(running, false, act(Action::Start));
+        start.extra.stays_open = true;
+        items.push(hint(Action::Start, start));
         items.push(self.separator());
         let modes = [
             ("rule", texts.rule, Action::RuleMode),
@@ -157,20 +142,23 @@ impl Menu {
             items.extend(groups.map(|group| self.group(texts, group)));
             items.push(self.separator());
         }
-        if look.is_running {
+        if look.is_running || is_macos {
             let tun = self.checkbox(texts.tun, look.tun, act(Action::Tun));
             let proxy = self.checkbox(texts.system_proxy, look.system_proxy, act(Action::Proxy));
-            items.extend([
-                hint(Action::Tun, tun),
-                hint(Action::Proxy, proxy),
-                self.separator(),
-            ]);
+            let mut section = [hint(Action::Proxy, proxy), hint(Action::Tun, tun)];
+            for item in &mut section {
+                item.extra.is_hidden = !look.is_running;
+            }
+            items.extend(section);
+        }
+        if look.is_running && !is_macos {
+            items.push(self.separator());
         }
         if let Some(is_on) = look.auto_launch {
             let auto_launch = Command::StartAtLogin(!is_on);
             items.push(self.checkbox(texts.auto_launch, is_on, auto_launch));
         }
-        let copy = self.action(texts.copy_env, act(Action::CopyEnv));
+        let copy = self.action(copy, act(Action::CopyEnv));
         items.extend([hint(Action::CopyEnv, copy), self.separator()]);
         items.push(hint(
             Action::Exit,

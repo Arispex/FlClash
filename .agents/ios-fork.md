@@ -355,8 +355,16 @@ the menu bar. Nothing else differs, and nothing of the iOS client's look or syst
 - **The menu** has the modes in a submenu, the node in use beside each group, and the delays as badges. What an item has
   beyond upstream's is its `TrayExtra`: `services/host/src/engine/tray/menu/fork.rs` fills it, with the words the ARB
   files lack, and `services/host/src/desktop/tray/macos/extra.rs` draws it.
-- **A group's own delay test leaves the menu open.** An open menu is never rebuilt, so `renew_badges` gives its rows the
-  new delays by their ids, and a row without a delay keeps the place for one.
+- **The start, the stop and a group's delay test leave the menu open.** An open menu is never rebuilt: `renew` brings
+  its rows up to date by their ids. So a row that comes and goes with the run is always there, hidden, and one without a
+  delay keeps the place for it.
+- **The menu has no item for starting at login.** The setting stays in the app.
+- **The icon has the letter of the outbound mode on its corner**, as the menu's badge does.
+  `services/host/src/desktop/tray/macos/letter.rs` cuts the letter out of the template, so the system still colors the
+  whole.
+- **The icon is dim unless the system's traffic comes to the Core** (`takes_over` in `services/host/src/run/status.rs`):
+  without a run, while it is paused, and while neither the system proxy nor the TUN is in effect, be it that one failed.
+- **The traffic speed and the one-color icon are always on.** Their settings stay upstream's and are not read on macOS.
 - **It offers no updates.** Upstream's image has another identifier, and the install would fail after the download.
 - `build_config.yaml` stays upstream's, which a test pins; `macosFork` gives the Core its name and identifier instead.
 - It is signed ad hoc, for the machine that built it and its architecture. Giving it to others takes a Developer ID

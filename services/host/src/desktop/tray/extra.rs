@@ -4,6 +4,7 @@
 pub struct TrayExtra {
     pub note: Option<String>,
     pub badge: Option<TrayBadge>,
+    pub is_hidden: bool,
     pub stays_open: bool,
 }
 
@@ -16,6 +17,7 @@ pub struct TrayBadge {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrayTone {
     Blue,
+    Gray,
     Green,
     Orange,
     Red,

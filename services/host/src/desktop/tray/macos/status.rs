@@ -1,4 +1,5 @@
 use super::super::{emit, icons};
+use super::letter;
 use crate::desktop::tray::{TrayImage, TraySignalKind};
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
@@ -20,6 +21,7 @@ use objc2_foundation::{
 use std::cell::{Cell, RefCell};
 
 const IMAGE_SIZE: f64 = 18.0;
+const DIM: f64 = 0.4;
 const TITLE_MIN_WIDTH: f64 = 42.0;
 const TITLE_FONT_SIZE: f64 = 8.75;
 const TITLE_LINE_HEIGHT: f64 = 9.0;
@@ -36,6 +38,11 @@ pub(super) fn image(spec: &TrayImage) -> Option<Retained<NSImage>> {
             continue;
         };
         rep.setSize(size);
+        let rep = match spec.letter {
+            Some(letter) => letter::add(&rep, letter).unwrap_or(rep),
+            None => rep,
+        };
+        image.setSize(rep.size());
         image.addRepresentation(&rep);
     }
     if image.representations().count() == 0 {
@@ -85,7 +92,9 @@ impl StatusItem {
         &self.item
     }
 
-    pub fn set_image(&self, image: &NSImage) {
+    pub fn set_image(&self, image: &NSImage, is_dim: bool) {
+        let alpha = if is_dim { DIM } else { 1.0 };
+        self.content.ivars().image.setAlphaValue(alpha);
         if self.content.set_image(image) {
             self.refit();
         }

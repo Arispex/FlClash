@@ -12,11 +12,16 @@ use super::sources::rows;
 use crate::desktop::tests::Fake;
 use crate::desktop::tray::{TrayItem, TrayStatus};
 use crate::engine::tray::start;
+use crate::run::status::{Status, Takeover};
 use crate::run::tests::core::until;
 
 const SHOW: &str = match cfg!(target_os = "macos") {
     true => "Show main window",
     false => "Show",
+};
+const KEPT: &str = match cfg!(target_os = "macos") {
+    true => "Rule",
+    false => "Auto launch",
 };
 
 struct Desk {
@@ -39,7 +44,8 @@ fn find(items: &[TrayItem], label: &str) -> Option<TrayItem> {
     let mut all = items
         .iter()
         .flat_map(|item| [item].into_iter().chain(&item.items));
-    all.find(|item| item.label == label).cloned()
+    all.find(|item| item.label == label && !item.extra.is_hidden)
+        .cloned()
 }
 
 impl Desk {
@@ -95,16 +101,51 @@ async fn an_item_does_what_it_says() {
     desk.choose("Global").await;
     until(|| desk.item("Global").is_some_and(|item| item.checked)).await;
     assert_eq!(desk.app.setting("/patchClashConfig/mode"), "global");
-    let of_the_open_menu = desk.item("Auto launch").unwrap();
+    let letter = lock(&desk.system.tray).as_ref().unwrap().image.letter;
+    assert_eq!(letter, cfg!(target_os = "macos").then_some('G'));
+    let of_the_open_menu = desk.item(KEPT).unwrap();
     desk.choose("Start").await;
     until(|| desk.app.status().running && desk.item("TUN").is_some()).await;
     desk.system.click(of_the_open_menu.id);
-    until(|| desk.item("Auto launch").is_some_and(|item| item.checked)).await;
+    until(|| desk.item(KEPT).is_some_and(|item| item.checked)).await;
     desk.choose(SHOW).await;
     assert_eq!(asked(&mut requests).await, "show_window");
     desk.choose("Exit").await;
     assert_eq!(asked(&mut requests).await, "exit");
     assert_eq!(*lock(&desk.system.yielded), 2);
+}
+
+#[cfg(target_os = "macos")]
+#[tokio::test]
+async fn the_icon_is_dim_unless_the_traffic_of_the_system_comes_in() {
+    let desk = desk(false).await;
+    let is_dim = || lock(&desk.system.tray).as_ref().unwrap().image.is_dim;
+    let edit = |change: fn(&mut Status)| desk.app.engine.core.run().shown().edit(change);
+    let failed = || Takeover::Failed {
+        why: Default::default(),
+    };
+    assert!(is_dim(), "nothing runs");
+    edit(|status| {
+        status.running = true;
+        status.started_at = Some(7);
+        status.tun = Takeover::On;
+    });
+    until(|| !is_dim()).await;
+    edit(|status| status.suspended = true);
+    until(is_dim).await;
+    edit(|status| status.suspended = false);
+    until(|| !is_dim()).await;
+    desk.app
+        .engine
+        .core
+        .run()
+        .shown()
+        .edit(|status| status.tun = failed());
+    until(is_dim).await;
+    edit(|status| status.proxy = Takeover::On);
+    until(|| !is_dim()).await;
+    edit(|status| status.proxy = Takeover::Off);
+    until(is_dim).await;
 }
 
 #[tokio::test]
@@ -218,12 +259,20 @@ async fn a_group_is_tested_from_its_own_menu() {
         find(&find(&menu, "Second")?.items, "Delay test")
     };
     until(|| test().is_some()).await;
+    let shown = |node| desk.item(node).unwrap().extra.badge.unwrap().text;
+    assert_eq!(shown("Two"), "");
+    desk.app.core.next("delay.test", Answer::Withheld);
     desk.system.click(test().unwrap().id);
+    until(|| shown("Two") == "...").await;
+    assert_eq!(shown("One"), "");
     let seen = desk.app.seen_to("delay.test").await;
     let asked = super::control::call_in(&seen, "delay.test");
     assert!(asked.contains(r#""Two""#), "{asked}");
     let other = seen.iter().any(|call| call.contains(r#""proxy":"One""#));
     assert!(!other, "{seen:?}");
+    let measured = Answer::Result(json!({"value": 45}));
+    desk.app.core.release("delay.test", measured);
+    until(|| shown("Two") != "...").await;
 }
 
 #[cfg(target_os = "macos")]
@@ -247,7 +296,7 @@ async fn the_speeds_are_read_only_while_someone_can_see_them() {
         app.core.next("traffic.watch", Answer::Result(opened));
     };
     let last = || lock(&system.titles).last().cloned().unwrap_or_default();
-    app.edit("/appSettingProps/showTrayTitle", json!(true))
+    app.edit("/appSettingProps/showTrayTitle", json!(false))
         .await;
     until(|| last() == "0 B/s\n0 B/s").await;
     assert_eq!(app.core.count("traffic.watch"), 0, "nothing runs");
@@ -262,7 +311,4 @@ async fn the_speeds_are_read_only_while_someone_can_see_them() {
     assert_eq!(last(), "1 B/s\n2 KB/s");
     system.light(true);
     until(|| last() == "3 B/s\n2 KB/s").await;
-    app.edit("/appSettingProps/showTrayTitle", json!(false))
-        .await;
-    until(|| last().is_empty()).await;
 }

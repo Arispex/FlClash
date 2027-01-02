@@ -1,6 +1,8 @@
 use super::super::emit;
-use super::extra::{badge_place, draw_badge, draw_note, note_width, NOTE_HEIGHT};
-use crate::desktop::tray::{TrayBadge, TrayExtra, TrayItem, TrayItemKind, TraySignalKind};
+use super::extra::{
+    badge_place, draw_badge, draw_note, hide_spare_separators, note_width, NOTE_HEIGHT,
+};
+use crate::desktop::tray::{TrayBadge, TrayItem, TrayItemKind, TraySignalKind};
 use block2::RcBlock;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, Bool, ProtocolObject};
@@ -108,13 +110,14 @@ impl TrayMenu {
             })
             .collect();
         *menu.ivars().pending.borrow_mut() = pending;
+        hide_spare_separators(&menu);
         menu
     }
 
-    pub(super) fn set_pending_badge(&self, index: usize, badge: &TrayBadge) {
+    pub(super) fn renew_pending(&self, index: usize, entry: &TrayItem) {
         if let Ok(mut pending) = self.ivars().pending.try_borrow_mut() {
             if let Some(Some(content)) = pending.get_mut(index) {
-                content.badge.replace(Some(badge.clone()));
+                content.state.replace(State::of(entry));
             }
         }
     }
@@ -126,6 +129,7 @@ impl TrayMenu {
         let item = NSMenuItem::new(mtm);
         item.setTitle(&NSString::from_str(&entry.label));
         item.setTag(entry.id as isize);
+        item.setHidden(entry.extra.is_hidden);
         let checked = entry.kind == TrayItemKind::Checkbox && entry.checked;
         item.setState(if checked {
             NSControlStateValueOn
@@ -145,13 +149,31 @@ impl TrayMenu {
 }
 
 pub(super) struct ItemContent {
-    label: String,
     detail: Option<String>,
-    checked: bool,
     has_submenu: bool,
-    badge: RefCell<Option<TrayBadge>>,
-    note: Option<String>,
     stays_open: bool,
+    state: RefCell<State>,
+}
+
+/// What changes in a menu that is open.
+#[derive(PartialEq)]
+struct State {
+    label: String,
+    checked: bool,
+    note: Option<String>,
+    badge: Option<TrayBadge>,
+}
+
+impl State {
+    fn of(entry: &TrayItem) -> Self {
+        let extra = entry.extra.clone();
+        Self {
+            label: entry.label.clone(),
+            checked: entry.kind == TrayItemKind::Checkbox && entry.checked,
+            note: extra.note,
+            badge: extra.badge,
+        }
+    }
 }
 
 impl ItemContent {
@@ -159,28 +181,20 @@ impl ItemContent {
         if entry.kind == TrayItemKind::Separator {
             return None;
         }
-        let TrayExtra {
-            note,
-            badge,
-            stays_open,
-        } = entry.extra.clone();
         Some(Self {
-            label: entry.label.clone(),
             detail: entry.detail.clone().filter(|detail| !detail.is_empty()),
-            checked: entry.kind == TrayItemKind::Checkbox && entry.checked,
             has_submenu: entry.kind == TrayItemKind::Submenu,
-            badge: RefCell::new(badge),
-            note,
-            stays_open,
+            stays_open: entry.extra.stays_open,
+            state: RefCell::new(State::of(entry)),
         })
     }
 
     fn spoken(&self) -> String {
-        let badge = self.badge.borrow();
-        let badge = badge.as_ref().map(|badge| &badge.text);
+        let state = self.state.borrow();
+        let badge = state.badge.as_ref().map(|badge| &badge.text);
         let parts = [
-            Some(&self.label),
-            self.note.as_ref(),
+            Some(&state.label),
+            state.note.as_ref(),
             self.detail.as_ref(),
             badge,
         ];
@@ -304,14 +318,15 @@ define_class!(
 impl ItemView {
     fn new(mtm: MainThreadMarker, content: ItemContent) -> Retained<Self> {
         let (width, height) = STYLE.with(|style| {
-            let note = content.note.as_deref().map(note_width);
-            let label = text_width(&content.label, &style.font);
+            let state = content.state.borrow();
+            let note = state.note.as_deref().map(note_width);
+            let label = text_width(&state.label, &style.font);
             let label = label.max(note.unwrap_or_default());
             let mut width = style.title_x + label + style.trailing;
             if content.has_submenu {
                 width += ARROW_GAP + style.arrow.size().width;
             }
-            if let Some(badge) = &*content.badge.borrow() {
+            if let Some(badge) = &state.badge {
                 width += DETAIL_GAP + badge_place(badge);
             }
             if let Some(detail) = &content.detail {
@@ -340,18 +355,19 @@ impl ItemView {
         view
     }
 
-    pub(super) fn set_badge(&self, badge: &TrayBadge) {
-        let content = self.ivars();
-        if content.badge.borrow().as_ref() == Some(badge) {
+    pub(super) fn renew(&self, entry: &TrayItem) {
+        let (content, state) = (self.ivars(), State::of(entry));
+        if *content.state.borrow() == state {
             return;
         }
-        content.badge.replace(Some(badge.clone()));
+        content.state.replace(state);
         self.setAccessibilityLabel(Some(&NSString::from_str(&content.spoken())));
         self.setNeedsDisplay(true);
     }
 
     fn draw(&self, style: &Style) {
         let content = self.ivars();
+        let state = content.state.borrow();
         let bounds = self.bounds();
         let item = self.enclosingMenuItem();
         let highlighted = item.is_some_and(|item| item.isHighlighted());
@@ -377,7 +393,7 @@ impl ItemView {
         } else {
             NSColor::labelColor()
         };
-        if content.checked {
+        if state.checked {
             draw_symbol(
                 &style.checkmark,
                 style.state_x,
@@ -400,7 +416,7 @@ impl ItemView {
             trailing_x -= arrow_width + ARROW_GAP;
         }
 
-        if let Some(badge) = &*content.badge.borrow() {
+        if let Some(badge) = &state.badge {
             let width = draw_badge(badge, trailing_x, bounds);
             if width > 0.0 {
                 trailing_x -= width + DETAIL_GAP;
@@ -413,7 +429,7 @@ impl ItemView {
             NSColor::secondaryLabelColor()
         };
         if let Some(detail) = &content.detail {
-            let label = text_width(&content.label, &style.font);
+            let label = text_width(&state.label, &style.font);
             let free = trailing_x - style.title_x - label - DETAIL_GAP;
             let detail_width = text_width(detail, &style.detail_font).min(free);
             draw_text(
@@ -428,12 +444,12 @@ impl ItemView {
         }
 
         let width = trailing_x - style.title_x;
-        let line = match &content.note {
+        let line = match &state.note {
             Some(note) => draw_note(note, style.title_x, width, &secondary, bounds),
             None => bounds,
         };
         draw_text(
-            &content.label,
+            &state.label,
             style.title_x,
             width,
             &primary,

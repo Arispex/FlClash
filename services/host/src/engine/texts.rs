@@ -15,8 +15,6 @@ pub(super) struct Texts {
     pub wired: &'static str,
     pub other_wifi: &'static str,
     pub suspended: &'static str,
-    pub speed_statistics: &'static str,
-    pub monochrome_icon: &'static str,
     pub rule: &'static str,
     pub global: &'static str,
     pub direct: &'static str,

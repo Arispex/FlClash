@@ -1,4 +1,5 @@
 mod extra;
+mod letter;
 mod menu;
 mod status;
 
@@ -37,11 +38,11 @@ pub fn show(content: TrayContent) -> Result<(), String> {
                 menu: None,
             }),
         };
-        tray.status.set_image(&image);
+        tray.status.set_image(&image, content.image.is_dim);
         tray.status.set_title(&content.title);
         // Set only while it is open.
         if let Some(open) = tray.status.item().menu(mtm) {
-            extra::renew_badges(&open, &content.menu);
+            extra::renew(&open, &content.menu);
         }
         tray.menu = Some(TrayMenu::new(mtm, &content.menu, true));
         Ok(())
@@ -119,12 +120,32 @@ mod tests {
     use crate::desktop::tray::{TrayImage, TrayStatus};
 
     #[test]
+    fn a_letter_widens_the_icon_at_every_scale() {
+        let image = |letter| {
+            status::image(&TrayImage {
+                status: TrayStatus::Running,
+                template: true,
+                letter,
+                is_dim: false,
+            })
+            .unwrap()
+        };
+        let (plain, lettered) = (image(None), image(Some('R')));
+        assert!(lettered.size().width > plain.size().width);
+        let sizes = lettered.representations();
+        assert!(sizes.iter().all(|rep| rep.size() == lettered.size()));
+        assert_eq!(sizes.count(), plain.representations().count());
+    }
+
+    #[test]
     fn a_show_off_the_main_thread_says_so() {
         let content = TrayContent {
             id: String::new(),
             image: TrayImage {
                 status: TrayStatus::Stopped,
                 template: true,
+                letter: None,
+                is_dim: false,
             },
             tool_tip: String::new(),
             title: String::new(),

@@ -46,12 +46,6 @@ impl Engine {
         }
         let asked = match command {
             Command::Act(action) => return self.act(platform, action).await,
-            Command::Toggle(path) => {
-                if let Err(error) = self.toggle(path).await {
-                    self.not_done(NoticeKind::ActionFailed, path, &error);
-                }
-                return;
-            }
             Command::StartAtLogin(enabled) => {
                 if let Err(error) = self.clone().set_autostart(enabled).await {
                     self.not_done(NoticeKind::ActionFailed, "the start at login", &error);

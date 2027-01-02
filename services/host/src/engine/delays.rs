@@ -1,6 +1,6 @@
 //! The delay tests that wait or run, one of a node and address at a time.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::mem;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -94,6 +94,7 @@ struct Window {
     /// Replaced to stop them.
     open: watch::Sender<()>,
     changes: Feed,
+    moved: watch::Sender<()>,
 }
 
 #[derive(Serialize)]
@@ -155,6 +156,24 @@ impl Delays {
         self.rounds.subscribe()
     }
 
+    #[cfg_attr(not(desktop), expect(dead_code, reason = "only a desktop has a tray"))]
+    pub fn moved(&self) -> watch::Receiver<()> {
+        lock(&self.window).moved.subscribe()
+    }
+
+    /// The nodes that wait for a test or are in one, by address.
+    #[cfg_attr(not(desktop), expect(dead_code, reason = "only a desktop has a tray"))]
+    pub fn testing(&self) -> HashMap<String, HashSet<String>> {
+        let mut testing: HashMap<_, HashSet<_>> = HashMap::new();
+        for Target { url, proxy } in lock(&self.window).tests.keys() {
+            testing
+                .entry(url.clone())
+                .or_default()
+                .insert(proxy.clone());
+        }
+        testing
+    }
+
     fn running(&self, open: &Open, target: &Target) {
         let window = &mut *lock(&self.window);
         let test = window.tests.get_mut(target);
@@ -171,6 +190,7 @@ impl Delays {
         let window = &mut *lock(&self.window);
         if is_open(open) {
             window.tests.remove(target);
+            window.moved.send_replace(());
             let Target { url, proxy } = target;
             window
                 .changes
@@ -196,6 +216,7 @@ impl Window {
         self.open = watch::Sender::default();
         if !self.tests.is_empty() {
             self.tests.clear();
+            self.moved.send_replace(());
             self.changes.tell(&CHANGES, &Change::Cleared);
         }
     }
@@ -262,6 +283,7 @@ impl Engine {
                 window.tests.insert(target, Test { is_running, done });
             }
             if !added.is_empty() {
+                window.moved.send_replace(());
                 let proxies = added.iter().map(String::as_str).collect();
                 window
                     .changes

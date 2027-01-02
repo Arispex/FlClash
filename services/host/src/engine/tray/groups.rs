@@ -1,6 +1,6 @@
 //! The groups in the menu, with the delays the Core has told of.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -8,7 +8,7 @@ use concord_common::sync::lock;
 use concord_proto::types::{CoreEvent, GroupInfo, ProxyDelta, ProxyGroups};
 use serde_json::Value as Json;
 use tokio::sync::watch;
-use tokio::time::{sleep_until, Instant};
+use tokio::time::{sleep, sleep_until, Instant};
 
 use crate::engine::control::Engine;
 use crate::engine::listing::Listing;
@@ -18,6 +18,8 @@ use crate::relay::Caller;
 const LIMIT: usize = 100;
 /// A round of tests would else rebuild the menu for every node.
 const TOLD_EVERY: Duration = Duration::from_millis(300);
+/// In place of a delay while its node is tested, as in the app.
+pub(super) const TESTING: i32 = 0;
 
 pub(super) struct ShownGroup {
     pub name: String,
@@ -48,6 +50,7 @@ struct Held {
     is_past: bool,
     /// By address and node.
     delays: HashMap<String, HashMap<String, i32>>,
+    testing: HashMap<String, HashSet<String>>,
     /// The members of each group in the order of `sorted_by`, which delays alone
     /// do not change: an open menu would jump about during a round of tests.
     sorted: HashMap<String, Vec<String>>,
@@ -95,6 +98,15 @@ impl Groups {
         while let Some(changes) = changes.next::<ProxyDelta>().await {
             lock(&self.held).change(changes);
             self.changed.send_replace(());
+        }
+    }
+
+    pub async fn follow_tests(&self, engine: &Engine) {
+        let mut moved = engine.delays.moved();
+        while moved.changed().await.is_ok() {
+            lock(&self.held).testing = engine.delays.testing();
+            self.changed.send_replace(());
+            sleep(TOLD_EVERY).await;
         }
     }
 
@@ -168,6 +180,18 @@ impl Held {
         delays.get(node).copied().filter(|delay| *delay != 0)
     }
 
+    fn delay_or_test(&self, group: &GroupInfo, name: &str, usual: &str) -> Option<i32> {
+        let (node, url) = self.listing.tested(group, name, usual);
+        let is_tested = self
+            .testing
+            .get(url)
+            .is_some_and(|nodes| nodes.contains(node));
+        match is_tested {
+            true => Some(TESTING),
+            false => self.delay(group, name, usual),
+        }
+    }
+
     fn sorted(&self, wanted: Wanted) -> HashMap<String, Vec<String>> {
         let usual = wanted.test_url;
         let groups = self.listing.shown("global").into_iter();
@@ -199,7 +223,7 @@ impl Held {
                 name: group.name.clone(),
                 selected: selected.into(),
                 members: members
-                    .map(|name| (name.clone(), self.delay(group, name, usual)))
+                    .map(|name| (name.clone(), self.delay_or_test(group, name, usual)))
                     .collect(),
                 is_cut: !rest.is_empty(),
                 size: all.len(),
