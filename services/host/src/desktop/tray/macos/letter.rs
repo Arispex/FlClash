@@ -4,15 +4,15 @@ use objc2::rc::Retained;
 use objc2::AllocAnyThread;
 use objc2_app_kit::{
     NSBezierPath, NSBitmapImageRep, NSColor, NSCompositingOperation, NSDeviceRGBColorSpace, NSFont,
-    NSFontWeightHeavy, NSGraphicsContext,
+    NSFontWeightMedium, NSGraphicsContext,
 };
 use objc2_foundation::{NSAffineTransform, NSPoint, NSRect, NSSize, NSString};
 
 const WIDTH: f64 = 25.0;
-const BOX: f64 = 8.5;
-const RADIUS: f64 = 2.2;
+const BOX: f64 = 8.0;
+const RADIUS: f64 = 2.0;
 const GAP: f64 = 1.0;
-const FONT_SIZE: f64 = 7.2;
+const FONT_SIZE: f64 = 6.2;
 
 /// A wider `icon`. The letter is cut out of its box, as a template has one color.
 pub(super) fn add(icon: &NSBitmapImageRep, letter: char) -> Option<Retained<NSBitmapImageRep>> {
@@ -61,7 +61,7 @@ fn square(margin: f64) -> Retained<NSBezierPath> {
 
 /// By its outline, since a line of text has uneven space around the letter.
 fn outline(letter: char) -> Retained<NSBezierPath> {
-    let font = NSFont::systemFontOfSize_weight(FONT_SIZE, unsafe { NSFontWeightHeavy });
+    let font = NSFont::systemFontOfSize_weight(FONT_SIZE, unsafe { NSFontWeightMedium });
     let glyph = font.glyphWithName(&NSString::from_str(&letter.to_string())) as u16;
     let path = NSBezierPath::bezierPath();
     path.moveToPoint(NSPoint::ZERO);

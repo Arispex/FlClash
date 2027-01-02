@@ -13,11 +13,11 @@ use objc2::{
 use objc2_app_kit::{
     NSAccessibility, NSAccessibilityMenuItemRole, NSAutoresizingMaskOptions, NSBezierPath, NSColor,
     NSCompositingOperation, NSControlStateValueOff, NSControlStateValueOn, NSEvent, NSFont,
-    NSFontAttributeName, NSFontWeight, NSFontWeightMedium, NSFontWeightRegular,
-    NSFontWeightSemibold, NSForegroundColorAttributeName, NSImage, NSImageSymbolConfiguration,
-    NSLineBreakMode, NSMenu, NSMenuDelegate, NSMenuItem, NSMutableParagraphStyle,
-    NSParagraphStyleAttributeName, NSRectFillUsingOperation, NSResponder, NSStringDrawing,
-    NSStringDrawingOptions, NSStringNSExtendedStringDrawing, NSView,
+    NSFontAttributeName, NSFontWeight, NSFontWeightRegular, NSFontWeightSemibold,
+    NSForegroundColorAttributeName, NSImage, NSImageSymbolConfiguration, NSLineBreakMode, NSMenu,
+    NSMenuDelegate, NSMenuItem, NSMutableParagraphStyle, NSParagraphStyleAttributeName,
+    NSRectFillUsingOperation, NSResponder, NSStringDrawing, NSStringDrawingOptions,
+    NSStringNSExtendedStringDrawing, NSView,
 };
 use objc2_foundation::{
     NSAttributedStringKey, NSDictionary, NSObject, NSObjectProtocol, NSPoint, NSRect, NSSize,
@@ -27,6 +27,7 @@ use std::cell::RefCell;
 
 pub(super) const DETAIL_GAP: f64 = 20.0;
 const ARROW_GAP: f64 = 6.0;
+const SYMBOL_SIZE: f64 = 11.0;
 const CHECK_GAP: f64 = 3.0;
 pub(super) const ROOT_WIDTH: f64 = 314.0;
 const SUBMENU_WIDTH: f64 = 242.0;
@@ -98,8 +99,10 @@ impl TrayMenu {
         let menu: Retained<Self> =
             unsafe { msg_send![super(this), initWithTitle: &*NSString::from_str("")] };
         menu.setAutoenablesItems(false);
+        let has_notes = items.iter().any(|item| item.extra.note.is_some());
         menu.setMinimumWidth(match is_root {
             true => ROOT_WIDTH,
+            false if has_notes => 0.0,
             false => SUBMENU_WIDTH,
         });
         menu.setDelegate(Some(ProtocolObject::from_ref(&*menu)));
@@ -229,8 +232,10 @@ impl Style {
         let size = font.pointSize();
         let detail_font =
             NSFont::monospacedDigitSystemFontOfSize_weight(size, unsafe { NSFontWeightRegular });
-        let checkmark = symbol("checkmark", size, unsafe { NSFontWeightMedium });
-        let arrow = symbol("chevron.right", size, unsafe { NSFontWeightSemibold });
+        let checkmark = symbol("checkmark", SYMBOL_SIZE, unsafe { NSFontWeightSemibold });
+        let arrow = symbol("chevron.right", SYMBOL_SIZE, unsafe {
+            NSFontWeightSemibold
+        });
         let (height, state_x, title_x, trailing, highlight_radius) = if modern {
             (24.0, 12.0, 30.0, 16.0, 8.0)
         } else {
@@ -516,7 +521,7 @@ pub(super) fn draw_text(
 }
 
 // Before macOS 26 the title starts closer to the state column than a
-// checkmark at the menu font's size is wide, so the mark shrinks to fit.
+// checkmark is wide, so the mark shrinks to fit.
 pub(super) fn draw_symbol(
     image: &NSImage,
     x: f64,
