@@ -1,5 +1,6 @@
 use std::sync::{Mutex, PoisonError};
 
+mod extra;
 mod icons;
 #[cfg(target_os = "linux")]
 mod linux;
@@ -8,6 +9,7 @@ mod macos;
 #[cfg(windows)]
 mod windows;
 
+pub use extra::{TrayBadge, TrayExtra, TrayTone};
 #[cfg(target_os = "linux")]
 pub use linux::{hide, open_menu, set_title, show};
 #[cfg(target_os = "macos")]
@@ -31,6 +33,7 @@ pub struct TrayItem {
     pub detail: Option<String>,
     pub checked: bool,
     pub items: Vec<TrayItem>,
+    pub extra: TrayExtra,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

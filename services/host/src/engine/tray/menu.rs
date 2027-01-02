@@ -1,9 +1,11 @@
 //! What the tray shows, and what each of its items does.
 
+mod fork;
+
 use std::collections::{BTreeMap, HashMap};
 
 use super::groups::ShownGroup;
-use crate::desktop::tray::{TrayItem, TrayItemKind};
+use crate::desktop::tray::{TrayExtra, TrayItem, TrayItemKind};
 use crate::engine::actions::Action;
 use crate::engine::texts::Texts;
 use crate::on_demand::{Kind, Network};
@@ -21,6 +23,7 @@ pub(in crate::engine) enum Command {
         group: String,
         proxy: String,
     },
+    TestGroup(String),
     Show,
     ShowProxies,
     KeepRunning,
@@ -74,6 +77,7 @@ impl Menu {
             detail: None,
             checked: false,
             items: vec![],
+            extra: TrayExtra::default(),
         }
     }
 
@@ -112,14 +116,20 @@ impl Menu {
             }
             items.push(self.separator());
         }
-        items.extend([
-            hint(Action::View, self.action(texts.show, Command::Show)),
-            hint(
-                Action::Start,
-                self.checkbox(running, false, act(Action::Start)),
-            ),
-        ]);
-        if cfg!(target_os = "macos") {
+        let is_macos = cfg!(target_os = "macos");
+        let show = match is_macos {
+            true => fork::words(texts.language).show_window,
+            false => texts.show,
+        };
+        items.push(hint(Action::View, self.action(show, Command::Show)));
+        if is_macos {
+            items.push(self.separator());
+        }
+        items.push(hint(
+            Action::Start,
+            self.checkbox(running, false, act(Action::Start)),
+        ));
+        if is_macos {
             let speed = Command::Toggle("/appSettingProps/showTrayTitle");
             let monochrome = Command::Toggle("/appSettingProps/monochromeTrayIcon");
             items.extend([
@@ -128,20 +138,24 @@ impl Menu {
             ]);
         }
         items.push(self.separator());
-        for (mode, label, action) in [
+        let modes = [
             ("rule", texts.rule, Action::RuleMode),
             ("global", texts.global, Action::GlobalMode),
             ("direct", texts.direct, Action::DirectMode),
-        ] {
-            let item = self.checkbox(label, look.mode == mode, act(action));
-            items.push(hint(action, item));
+        ];
+        if is_macos {
+            items.push(self.modes(&look));
+        } else {
+            items.extend(modes.map(|(mode, label, action)| {
+                let item = self.checkbox(label, look.mode == mode, act(action));
+                hint(action, item)
+            }));
         }
         items.push(self.separator());
         if !look.groups.is_empty() {
             let groups = look.groups.iter();
             items.extend(groups.map(|group| self.group(texts, group)));
-            let test = self.action(texts.delay_test, act(Action::DelayTest));
-            items.extend([hint(Action::DelayTest, test), self.separator()]);
+            items.push(self.separator());
         }
         if look.is_running {
             let tun = self.checkbox(texts.tun, look.tun, act(Action::Tun));
@@ -167,14 +181,17 @@ impl Menu {
 
     fn group(&mut self, texts: &Texts, group: &ShownGroup) -> TrayItem {
         let submenu = self.item(TrayItemKind::Submenu, &group.name, None);
-        let mut items = vec![];
+        let mut items = vec![self.group_test(texts, &group.name), self.separator()];
         for (proxy, delay) in &group.members {
             let pick = Command::Pick {
                 group: group.name.clone(),
                 proxy: proxy.clone(),
             };
             items.push(TrayItem {
-                detail: delay_text(texts, *delay),
+                extra: TrayExtra {
+                    badge: Some(fork::delay_badge(texts, *delay)),
+                    ..TrayExtra::default()
+                },
                 ..self.checkbox(proxy, *proxy == group.selected, pick)
             });
         }
@@ -183,7 +200,7 @@ impl Menu {
             items.extend([self.separator(), self.action(&label, Command::ShowProxies)]);
         }
         TrayItem {
-            detail: delay_text(texts, group.delay),
+            detail: Some(group.selected.clone()),
             items,
             ..submenu
         }

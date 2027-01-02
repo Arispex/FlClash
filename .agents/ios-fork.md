@@ -58,6 +58,7 @@ Shared files the fork edits. After a conflict, or when upstream moved the code e
 | `macos/Runner/Configs/AppInfo.xcconfig`, `macos/Runner/Info.plist`, `macos/Runner.xcodeproj/project.pbxproj` | includes `Fork.xcconfig` last; the display name is `PRODUCT_NAME`; `AppIcon.icon` is the one in `macos/Fork` |
 | `services/door/src/resident/bundle.rs` | `OWN` has the fork's identifier, without which its host finds no data |
 | `services/host/src/engine/tray/mod.rs`, `services/host/src/desktop/system/mod.rs`, `services/host/src/desktop/cli/link.rs`, `services/host/src/desktop/tray/icons.rs` | the fork's name and menu bar images on macOS |
+| `services/host/build.rs`, `services/host/src/engine/texts.rs`, `services/host/src/engine/actions.rs`, `services/host/src/engine/tray/`, `services/host/src/desktop/tray/` | the menu bar's menu; see The macOS Trial |
 | `lib/common/system.dart` | `isFork`, and no `selfUpdate` where it holds |
 | `plugins/setup/setup_hooks/lib/src/build.dart`, `plugins/setup/setup_hooks/lib/src/dist.dart` | the Core for macOS is built from what `macosFork` returns |
 | `.github/ISSUE_TEMPLATE/` | the forms ask about iOS only and link to the fork's Telegram group; keep upstream's file names, which `issue-gate.test.js` reads |
@@ -345,12 +346,17 @@ are in six places, and a change to the shape goes to all of them:
 
 ## The macOS Trial
 
-The macOS app is upstream's under the fork's name, logo and About page, with the patched Core. Nothing else differs, and
-nothing of the iOS client's look or system features is in it.
+The macOS app is upstream's under the fork's name, logo and About page, with the patched Core and a menu of its own in
+the menu bar. Nothing else differs, and nothing of the iOS client's look or system features is in it.
 
 - **It lives beside upstream's.** `macos/Fork/Fork.xcconfig` sets the name and the identifier, and the data, settings
   and host follow the identifier. Both use the same default port and the system proxy, so run one at a time.
 - **`isFork` reads the executable's name on macOS**, not the platform, so that Dart tests on a Mac see upstream's app.
+- **The menu** has the modes in a submenu, the node in use beside each group, and the delays as badges. What an item has
+  beyond upstream's is its `TrayExtra`: `services/host/src/engine/tray/menu/fork.rs` fills it, with the words the ARB
+  files lack, and `services/host/src/desktop/tray/macos/extra.rs` draws it.
+- **A group's own delay test leaves the menu open.** An open menu is never rebuilt, so `renew_badges` gives its rows the
+  new delays by their ids, and a row without a delay keeps the place for one.
 - **It offers no updates.** Upstream's image has another identifier, and the install would fail after the download.
 - `build_config.yaml` stays upstream's, which a test pins; `macosFork` gives the Core its name and identifier instead.
 - It is signed ad hoc, for the machine that built it and its architecture. Giving it to others takes a Developer ID

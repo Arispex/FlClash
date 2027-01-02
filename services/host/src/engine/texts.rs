@@ -5,6 +5,7 @@ use crate::run::status::NoticeKind;
 /// Those of the app, which `build.rs` takes from its `arb` files.
 #[cfg_attr(not(desktop), expect(dead_code, reason = "only a desktop has a tray"))]
 pub(super) struct Texts {
+    pub language: &'static str,
     pub show: &'static str,
     pub start: &'static str,
     pub stop: &'static str,
@@ -19,6 +20,7 @@ pub(super) struct Texts {
     pub rule: &'static str,
     pub global: &'static str,
     pub direct: &'static str,
+    pub outbound_mode: &'static str,
     pub tun: &'static str,
     pub system_proxy: &'static str,
     pub auto_launch: &'static str,

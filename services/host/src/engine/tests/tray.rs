@@ -14,6 +14,11 @@ use crate::desktop::tray::{TrayItem, TrayStatus};
 use crate::engine::tray::start;
 use crate::run::tests::core::until;
 
+const SHOW: &str = match cfg!(target_os = "macos") {
+    true => "Show main window",
+    false => "Show",
+};
+
 struct Desk {
     app: App,
     system: Arc<Fake>,
@@ -95,7 +100,7 @@ async fn an_item_does_what_it_says() {
     until(|| desk.app.status().running && desk.item("TUN").is_some()).await;
     desk.system.click(of_the_open_menu.id);
     until(|| desk.item("Auto launch").is_some_and(|item| item.checked)).await;
-    desk.choose("Show").await;
+    desk.choose(SHOW).await;
     assert_eq!(asked(&mut requests).await, "show_window");
     desk.choose("Exit").await;
     assert_eq!(asked(&mut requests).await, "exit");
@@ -178,6 +183,47 @@ async fn a_node_picked_in_the_menu_is_the_one_used() {
     let seen = desk.seen_select().await;
     assert!(seen.contains(r#""proxy":"Two""#), "{seen}");
     until(|| desk.item("Two").is_some_and(|item| item.checked)).await;
+}
+
+#[cfg(target_os = "macos")]
+#[tokio::test]
+async fn a_group_is_tested_from_its_own_menu() {
+    use crate::run::tests::core::Answer;
+
+    let app = app_with(&rows(), true, || {}).await;
+    app.edit("/currentProfileId", json!(1)).await;
+    app.call("run.begin", json!({})).await.unwrap();
+    app.seen_to("config.apply").await;
+    app.applied().await;
+    let group = |name: &str, node: &str| {
+        json!({
+            "name": name, "type": "Selector", "now": node, "all": [node],
+            "testUrl": "", "hidden": false, "icon": "", "emptyFallback": "",
+        })
+    };
+    let nodes = json!([{"name": "One", "type": "ss"}, {"name": "Two", "type": "ss"}]);
+    let groups = [group("First", "One"), group("Second", "Two")];
+    let listed = json!({"order": ["First", "Second"], "groups": groups, "nodes": nodes});
+    app.core
+        .next("proxy.groups", Answer::Result(listed.clone()));
+    let listed = json!({"sub": 900, "snapshot": listed});
+    app.core.next("proxy.watch", Answer::Result(listed));
+    let desk = Desk {
+        app,
+        system: Arc::default(),
+    };
+    desk.show().await;
+    let test = || {
+        let menu = lock(&desk.system.tray).as_ref()?.menu.clone();
+        find(&find(&menu, "Second")?.items, "Delay test")
+    };
+    until(|| test().is_some()).await;
+    desk.system.click(test().unwrap().id);
+    let seen = desk.app.seen_to("delay.test").await;
+    let asked = super::control::call_in(&seen, "delay.test");
+    assert!(asked.contains(r#""Two""#), "{asked}");
+    let other = seen.iter().any(|call| call.contains(r#""proxy":"One""#));
+    assert!(!other, "{seen:?}");
 }
 
 #[cfg(target_os = "macos")]

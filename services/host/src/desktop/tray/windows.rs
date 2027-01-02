@@ -418,6 +418,7 @@ mod tests {
             detail: detail.map(Into::into),
             checked: false,
             items: Vec::new(),
+            extra: Default::default(),
         }
     }
 

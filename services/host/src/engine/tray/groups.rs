@@ -21,7 +21,6 @@ const TOLD_EVERY: Duration = Duration::from_millis(300);
 
 pub(super) struct ShownGroup {
     pub name: String,
-    pub delay: Option<i32>,
     pub selected: String,
     pub members: Vec<(String, Option<i32>)>,
     pub is_cut: bool,
@@ -198,7 +197,6 @@ impl Held {
             let members = pinned.into_iter().chain(first);
             ShownGroup {
                 name: group.name.clone(),
-                delay: self.delay(group, selected, usual),
                 selected: selected.into(),
                 members: members
                     .map(|name| (name.clone(), self.delay(group, name, usual)))

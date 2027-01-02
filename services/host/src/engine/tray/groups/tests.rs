@@ -65,7 +65,7 @@ fn a_group_in_another_shows_the_delay_of_the_node_it_leads_to() {
             members("Two", None)
         ]
     );
-    assert_eq!((shown[0].delay, shown[1].delay), (Some(42), Some(42)));
+    assert_eq!(shown[1].members[0], members("One", Some(42)));
 }
 
 #[test]

@@ -1,3 +1,4 @@
+mod extra;
 mod menu;
 mod status;
 
@@ -38,6 +39,10 @@ pub fn show(content: TrayContent) -> Result<(), String> {
         };
         tray.status.set_image(&image);
         tray.status.set_title(&content.title);
+        // Set only while it is open.
+        if let Some(open) = tray.status.item().menu(mtm) {
+            extra::renew_badges(&open, &content.menu);
+        }
         tray.menu = Some(TrayMenu::new(mtm, &content.menu, true));
         Ok(())
     })

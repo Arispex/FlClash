@@ -69,6 +69,12 @@ impl Engine {
                 }
                 return self.tell_app(Asked::Picked);
             }
+            Command::TestGroup(group) => {
+                if let Err(error) = self.clone().test_shown_groups(Some(&group)).await {
+                    self.not_done(NoticeKind::ActionFailed, "the delay test", &error);
+                }
+                return;
+            }
             Command::KeepRunning => {
                 if let Err(error) = self.core.run().listening().resume(true) {
                     self.not_done(NoticeKind::ActionFailed, "the run to go on", &error);
@@ -112,7 +118,7 @@ impl Engine {
             Action::DirectMode => set(mode, "direct".into()).await,
             Action::Proxy => self.toggle("/networkProps/systemProxy").await,
             Action::Tun => self.toggle("/patchClashConfig/tun/enable").await,
-            Action::DelayTest => self.clone().test_shown_groups().await,
+            Action::DelayTest => self.clone().test_shown_groups(None).await,
             Action::UpdateProfiles => {
                 self.clone().update_profiles_and_tell().await;
                 Ok(())
@@ -159,12 +165,13 @@ impl Engine {
         })
     }
 
-    async fn test_shown_groups(self: Arc<Self>) -> Answer<()> {
+    async fn test_shown_groups(self: Arc<Self>, only: Option<&str>) -> Answer<()> {
         let Some(core) = self.sources.relay.caller() else {
             return Ok(());
         };
         let (settings, listing) = self.listing(&core).await?;
         let groups = listing.shown(settings.patch().text("mode")).into_iter();
+        let groups = groups.filter(|group| only.is_none_or(|only| group.name == only));
         let groups = groups.map(|group| (group, listing.members(group).collect()));
         let groups: Vec<_> = groups.collect();
         self.clone().test(&settings, &listing, &groups).await

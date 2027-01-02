@@ -1,5 +1,6 @@
 use super::super::emit;
-use crate::desktop::tray::{TrayItem, TrayItemKind, TraySignalKind};
+use super::extra::{badge_place, draw_badge, draw_note, note_width, NOTE_HEIGHT};
+use crate::desktop::tray::{TrayBadge, TrayExtra, TrayItem, TrayItemKind, TraySignalKind};
 use block2::RcBlock;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, Bool, ProtocolObject};
@@ -24,6 +25,10 @@ use std::cell::RefCell;
 const DETAIL_GAP: f64 = 20.0;
 const ARROW_GAP: f64 = 6.0;
 const CHECK_GAP: f64 = 3.0;
+const ROOT_WIDTH: f64 = 314.0;
+const SUBMENU_WIDTH: f64 = 242.0;
+/// Of the node beside a group, which else gives way to keep the menu at its width.
+const NARROWEST_DETAIL: f64 = 60.0;
 
 pub(in super::super) struct MenuIvars {
     pending: RefCell<Vec<Option<ItemContent>>>,
@@ -90,6 +95,10 @@ impl TrayMenu {
         let menu: Retained<Self> =
             unsafe { msg_send![super(this), initWithTitle: &*NSString::from_str("")] };
         menu.setAutoenablesItems(false);
+        menu.setMinimumWidth(match is_root {
+            true => ROOT_WIDTH,
+            false => SUBMENU_WIDTH,
+        });
         menu.setDelegate(Some(ProtocolObject::from_ref(&*menu)));
         let pending = items
             .iter()
@@ -100,6 +109,14 @@ impl TrayMenu {
             .collect();
         *menu.ivars().pending.borrow_mut() = pending;
         menu
+    }
+
+    pub(super) fn set_pending_badge(&self, index: usize, badge: &TrayBadge) {
+        if let Ok(mut pending) = self.ivars().pending.try_borrow_mut() {
+            if let Some(Some(content)) = pending.get_mut(index) {
+                content.badge.replace(Some(badge.clone()));
+            }
+        }
     }
 
     fn make_item(&self, mtm: MainThreadMarker, entry: &TrayItem) -> Retained<NSMenuItem> {
@@ -132,6 +149,9 @@ pub(super) struct ItemContent {
     detail: Option<String>,
     checked: bool,
     has_submenu: bool,
+    badge: RefCell<Option<TrayBadge>>,
+    note: Option<String>,
+    stays_open: bool,
 }
 
 impl ItemContent {
@@ -139,12 +159,33 @@ impl ItemContent {
         if entry.kind == TrayItemKind::Separator {
             return None;
         }
+        let TrayExtra {
+            note,
+            badge,
+            stays_open,
+        } = entry.extra.clone();
         Some(Self {
             label: entry.label.clone(),
             detail: entry.detail.clone().filter(|detail| !detail.is_empty()),
             checked: entry.kind == TrayItemKind::Checkbox && entry.checked,
             has_submenu: entry.kind == TrayItemKind::Submenu,
+            badge: RefCell::new(badge),
+            note,
+            stays_open,
         })
+    }
+
+    fn spoken(&self) -> String {
+        let badge = self.badge.borrow();
+        let badge = badge.as_ref().map(|badge| &badge.text);
+        let parts = [
+            Some(&self.label),
+            self.note.as_ref(),
+            self.detail.as_ref(),
+            badge,
+        ];
+        let parts = parts.into_iter().flatten().filter(|part| !part.is_empty());
+        parts.cloned().collect::<Vec<_>>().join(", ")
     }
 }
 
@@ -173,7 +214,7 @@ impl Style {
         let checkmark = symbol("checkmark", size, unsafe { NSFontWeightMedium });
         let arrow = symbol("chevron.right", size, unsafe { NSFontWeightSemibold });
         let (height, state_x, title_x, trailing, highlight_radius) = if modern {
-            (24.0, 12.0, 30.0, 23.0, 8.0)
+            (24.0, 12.0, 30.0, 16.0, 8.0)
         } else {
             (22.0, 9.0, 21.0, 14.0, 4.0)
         };
@@ -210,7 +251,7 @@ define_class!(
     #[thread_kind = MainThreadOnly]
     #[name = "FlClashTrayMenuItemView"]
     #[ivars = ItemContent]
-    struct ItemView;
+    pub(super) struct ItemView;
 
     impl ItemView {
         #[unsafe(method(isFlipped))]
@@ -245,6 +286,9 @@ define_class!(
             let Some(item) = self.enclosingMenuItem() else {
                 return;
             };
+            if content.stays_open {
+                return emit(TraySignalKind::ItemSelected, item.tag() as u32);
+            }
             let mut root = unsafe { item.menu() };
             while let Some(parent) = root.as_ref().and_then(|menu| unsafe { menu.supermenu() }) {
                 root = Some(parent);
@@ -260,20 +304,29 @@ define_class!(
 impl ItemView {
     fn new(mtm: MainThreadMarker, content: ItemContent) -> Retained<Self> {
         let (width, height) = STYLE.with(|style| {
-            let mut width =
-                style.title_x + text_width(&content.label, &style.font) + style.trailing;
-            if let Some(detail) = &content.detail {
-                width += DETAIL_GAP + text_width(detail, &style.detail_font);
-            }
+            let note = content.note.as_deref().map(note_width);
+            let label = text_width(&content.label, &style.font);
+            let label = label.max(note.unwrap_or_default());
+            let mut width = style.title_x + label + style.trailing;
             if content.has_submenu {
                 width += ARROW_GAP + style.arrow.size().width;
             }
-            (width.ceil(), style.height)
+            if let Some(badge) = &*content.badge.borrow() {
+                width += DETAIL_GAP + badge_place(badge);
+            }
+            if let Some(detail) = &content.detail {
+                width += DETAIL_GAP;
+                let detail = text_width(detail, &style.detail_font);
+                let free = (ROOT_WIDTH - width).max(NARROWEST_DETAIL);
+                width += match content.has_submenu {
+                    true => detail.min(free),
+                    false => detail,
+                };
+            }
+            let note = note.map_or(0.0, |_| NOTE_HEIGHT);
+            (width.ceil(), style.height + note)
         });
-        let label = match &content.detail {
-            Some(detail) => format!("{}, {detail}", content.label),
-            None => content.label.clone(),
-        };
+        let label = content.spoken();
         let this = Self::alloc(mtm).set_ivars(content);
         let frame = NSRect::new(NSPoint::ZERO, NSSize::new(width, height));
         let view: Retained<Self> = unsafe { msg_send![super(this), initWithFrame: frame] };
@@ -285,6 +338,16 @@ impl ItemView {
         }
         view.setAccessibilityEnabled(true);
         view
+    }
+
+    pub(super) fn set_badge(&self, badge: &TrayBadge) {
+        let content = self.ivars();
+        if content.badge.borrow().as_ref() == Some(badge) {
+            return;
+        }
+        content.badge.replace(Some(badge.clone()));
+        self.setAccessibilityLabel(Some(&NSString::from_str(&content.spoken())));
+        self.setNeedsDisplay(true);
     }
 
     fn draw(&self, style: &Style) {
@@ -337,31 +400,45 @@ impl ItemView {
             trailing_x -= arrow_width + ARROW_GAP;
         }
 
+        if let Some(badge) = &*content.badge.borrow() {
+            let width = draw_badge(badge, trailing_x, bounds);
+            if width > 0.0 {
+                trailing_x -= width + DETAIL_GAP;
+            }
+        }
+
+        let secondary = if highlighted {
+            NSColor::selectedMenuItemTextColor()
+        } else {
+            NSColor::secondaryLabelColor()
+        };
         if let Some(detail) = &content.detail {
-            let color = if highlighted {
-                NSColor::selectedMenuItemTextColor()
-            } else {
-                NSColor::secondaryLabelColor()
-            };
-            let detail_width = text_width(detail, &style.detail_font);
+            let label = text_width(&content.label, &style.font);
+            let free = trailing_x - style.title_x - label - DETAIL_GAP;
+            let detail_width = text_width(detail, &style.detail_font).min(free);
             draw_text(
                 detail,
                 trailing_x - detail_width,
                 detail_width,
-                &color,
+                &secondary,
                 &style.detail_font,
                 bounds,
             );
             trailing_x -= detail_width + DETAIL_GAP;
         }
 
+        let width = trailing_x - style.title_x;
+        let line = match &content.note {
+            Some(note) => draw_note(note, style.title_x, width, &secondary, bounds),
+            None => bounds,
+        };
         draw_text(
             &content.label,
             style.title_x,
-            trailing_x - style.title_x,
+            width,
             &primary,
             &style.font,
-            bounds,
+            line,
         );
     }
 }
@@ -381,18 +458,25 @@ fn attributes(
     NSDictionary::from_slices(&keys, &values)
 }
 
-fn text_width(text: &str, font: &NSFont) -> f64 {
+pub(super) fn text_width(text: &str, font: &NSFont) -> f64 {
     let attributes = attributes(font, &NSColor::labelColor(), None);
     let size = unsafe { NSString::from_str(text).sizeWithAttributes(Some(&attributes)) };
     size.width.ceil()
 }
 
-fn draw_text(text: &str, x: f64, width: f64, color: &NSColor, font: &NSFont, bounds: NSRect) {
+pub(super) fn draw_text(
+    text: &str,
+    x: f64,
+    width: f64,
+    color: &NSColor,
+    font: &NSFont,
+    bounds: NSRect,
+) {
     let paragraph = NSMutableParagraphStyle::new();
     paragraph.setLineBreakMode(NSLineBreakMode::ByTruncatingTail);
     let height = (font.ascender() - font.descender()).ceil();
     let rect = NSRect::new(
-        NSPoint::new(x, (bounds.size.height - height) / 2.0),
+        NSPoint::new(x, bounds.origin.y + (bounds.size.height - height) / 2.0),
         NSSize::new(width.max(0.0), height),
     );
     let attributes = attributes(font, color, Some(&paragraph));

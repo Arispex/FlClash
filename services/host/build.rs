@@ -10,7 +10,7 @@ const HELPER_NAMES: &str = "../helper/names.txt";
 const RUNNER: &str = "../../windows/runner";
 
 /// The field in `engine/texts.rs`, and the key it has in the app's texts.
-const TEXTS: [(&str, &str); 41] = [
+const TEXTS: [(&str, &str); 42] = [
     ("show", "show"),
     ("start", "start"),
     ("stop", "stop"),
@@ -25,13 +25,14 @@ const TEXTS: [(&str, &str); 41] = [
     ("rule", "rule"),
     ("global", "global"),
     ("direct", "direct"),
+    ("outbound_mode", "outboundMode"),
     ("tun", "tun"),
     ("system_proxy", "systemProxy"),
     ("auto_launch", "autoLaunch"),
     ("copy_env", "copyEnvVar"),
     ("exit", "exit"),
     ("view_all", "viewAllInApp"),
-    ("delay_test", "actionDelayTest"),
+    ("delay_test", "delayTest"),
     ("timed_out", "timeout"),
     ("delay_failed", "delayFailed"),
     ("developer_note", "developerNoSystemChanges"),
@@ -121,7 +122,10 @@ fn main() {
             let text = text.unwrap_or_else(|| panic!("{language} has no text {key}"));
             format!("{field}: {text:?}")
         });
-        languages.push(format!("({language:?}, Texts {{ {} }})", fields.join(", ")));
+        languages.push(format!(
+            "({language:?}, Texts {{ language: {language:?}, {} }})",
+            fields.join(", ")
+        ));
     }
     languages.sort();
     let table = format!(

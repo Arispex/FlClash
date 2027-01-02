@@ -1,0 +1,135 @@
+//! The items the fork's menu on macOS has in place of upstream's.
+
+use super::{delay_text, Command, Look, Menu};
+use crate::desktop::tray::{TrayBadge, TrayExtra, TrayItem, TrayItemKind, TrayTone};
+use crate::engine::actions::Action;
+use crate::engine::texts::Texts;
+
+/// Where the app calls a delay slow; see `lib/ui/delay_color.dart`.
+const SLOW_FROM: i32 = 600;
+
+pub(super) struct Words {
+    pub show_window: &'static str,
+    rule: &'static str,
+    global: &'static str,
+    direct: &'static str,
+}
+
+/// Kept out of the ARB files, which stay upstream's.
+pub(super) fn words(language: &str) -> Words {
+    let [show_window, rule, global, direct] = match language {
+        "zh" => [
+            "显示主窗口",
+            "按规则决定每个请求的去向",
+            "所有请求都走选定的代理",
+            "所有请求都直接连接目标",
+        ],
+        "ja" => [
+            "メインウィンドウを表示",
+            "リクエストごとにルールで経路を決定",
+            "すべてのリクエストを選択したプロキシに転送",
+            "すべてのリクエストを直接接続",
+        ],
+        "ko" => [
+            "기본 창 표시",
+            "요청마다 규칙에 따라 경로 결정",
+            "모든 요청을 선택한 프록시로 전송",
+            "모든 요청을 직접 연결",
+        ],
+        "es" => [
+            "Mostrar ventana principal",
+            "Las reglas deciden el destino de cada solicitud",
+            "Todas las solicitudes usan el proxy seleccionado",
+            "Todas las solicitudes se conectan directamente",
+        ],
+        "fr" => [
+            "Afficher la fenêtre principale",
+            "Les règles décident du trajet de chaque requête",
+            "Toutes les requêtes passent par le proxy sélectionné",
+            "Toutes les requêtes se connectent directement",
+        ],
+        "ru" => [
+            "Показать главное окно",
+            "Маршрут каждого запроса определяют правила",
+            "Все запросы идут через выбранный прокси",
+            "Все запросы идут напрямую",
+        ],
+        _ => [
+            "Show main window",
+            "Rules decide where each request goes",
+            "All requests use the selected proxy",
+            "All requests connect directly",
+        ],
+    };
+    Words {
+        show_window,
+        rule,
+        global,
+        direct,
+    }
+}
+
+impl Menu {
+    pub(super) fn modes(&mut self, look: &Look) -> TrayItem {
+        let (texts, words) = (look.texts, words(look.texts.language));
+        let (rule, global, direct) = (Action::RuleMode, Action::GlobalMode, Action::DirectMode);
+        let mut submenu = self.item(TrayItemKind::Submenu, texts.outbound_mode, None);
+        for (mode, label, note, action, letter) in [
+            ("rule", texts.rule, words.rule, rule, "R"),
+            ("global", texts.global, words.global, global, "G"),
+            ("direct", texts.direct, words.direct, direct, "D"),
+        ] {
+            if !submenu.items.is_empty() {
+                let separator = self.separator();
+                submenu.items.push(separator);
+            }
+            let is_on = look.mode == mode;
+            if is_on {
+                submenu.extra.badge = Some(TrayBadge {
+                    text: letter.into(),
+                    tone: TrayTone::Blue,
+                });
+            }
+            submenu.items.push(TrayItem {
+                detail: look.shortcuts.get(&action).cloned(),
+                extra: TrayExtra {
+                    note: Some(note.into()),
+                    ..TrayExtra::default()
+                },
+                ..self.checkbox(label, is_on, Command::Act(action))
+            });
+        }
+        submenu
+    }
+
+    pub(super) fn group_test(&mut self, texts: &Texts, group: &str) -> TrayItem {
+        TrayItem {
+            extra: TrayExtra {
+                stays_open: true,
+                ..TrayExtra::default()
+            },
+            ..self.action(texts.delay_test, Command::TestGroup(group.into()))
+        }
+    }
+}
+
+/// Of a node. One without a delay keeps the place for it, since an open menu does not widen.
+pub(super) fn delay_badge(texts: &Texts, delay: Option<i32>) -> TrayBadge {
+    let text = delay_text(texts, delay).unwrap_or_default();
+    match delay {
+        Some(delay) if delay > 0 => TrayBadge {
+            text: format!("{text} ms"),
+            tone: match delay < SLOW_FROM {
+                true => TrayTone::Green,
+                false => TrayTone::Orange,
+            },
+        },
+        _ => TrayBadge {
+            text,
+            tone: TrayTone::Red,
+        },
+    }
+}
+
+#[cfg(test)]
+mod tests;
