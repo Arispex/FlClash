@@ -1,9 +1,10 @@
+mod clients;
 mod extra;
 mod letter;
 mod menu;
 mod status;
 
-use crate::desktop::tray::TrayContent;
+use crate::desktop::tray::{TrayClient, TrayContent};
 use block2::RcBlock;
 use menu::TrayMenu;
 use objc2::rc::Retained;
@@ -20,6 +21,7 @@ thread_local! {
 struct Tray {
     status: StatusItem,
     menu: Option<Retained<TrayMenu>>,
+    clients: Vec<TrayClient>,
 }
 
 // Every entry point is called on the main thread; a call that is not is refused
@@ -36,6 +38,7 @@ pub fn show(content: TrayContent) -> Result<(), String> {
             None => slot.insert(Tray {
                 status: StatusItem::new(mtm)?,
                 menu: None,
+                clients: Vec::new(),
             }),
         };
         tray.status.set_image(&image, content.image.is_dim);
@@ -44,9 +47,28 @@ pub fn show(content: TrayContent) -> Result<(), String> {
         if let Some(open) = tray.status.item().menu(mtm) {
             extra::renew(&open, &content.menu);
         }
-        tray.menu = Some(TrayMenu::new(mtm, &content.menu, true));
+        let menu = TrayMenu::new(mtm, &content.menu, true);
+        clients::show(&menu, &tray.clients);
+        tray.menu = Some(menu);
         Ok(())
     })
+}
+
+pub fn set_clients(next: Vec<TrayClient>) {
+    let Some(mtm) = MainThreadMarker::new() else {
+        return;
+    };
+    TRAY.with(|cell| {
+        if let Ok(Some(tray)) = cell.try_borrow_mut().as_deref_mut() {
+            if let Some(open) = tray.status.item().menu(mtm) {
+                clients::show(&open, &next);
+            }
+            if let Some(menu) = &tray.menu {
+                clients::show(menu, &next);
+            }
+            tray.clients = next;
+        }
+    });
 }
 
 pub fn set_title(title: String) {

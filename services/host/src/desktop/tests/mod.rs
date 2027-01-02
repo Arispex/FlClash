@@ -28,7 +28,7 @@ use super::hotkey::{HotKeyFailure, HotKeySpec};
 use super::network::{NetworkService, NetworkState};
 use super::platform::{Means, Output, Places, Platform, RootStep, Unix};
 use super::proxy::{ProxyFailure, ProxySettings};
-use super::tray::{TrayContent, TraySignal, TraySignalKind};
+use super::tray::{TrayClient, TrayContent, TraySignal, TraySignalKind};
 use super::wifi::WifiSsidPermission;
 use crate::passwords::Password;
 
@@ -65,6 +65,7 @@ pub(crate) struct Fake {
     pressed: Mutex<Option<Heard<u32>>>,
     pub tray: Mutex<Option<TrayContent>>,
     pub titles: Mutex<Vec<String>>,
+    pub clients: Mutex<Vec<TrayClient>>,
     clicked: Mutex<Option<Heard<TraySignal>>>,
     screens: Mutex<Option<Heard<bool>>>,
     networks: Mutex<Option<Heard<NetworkState>>>,
@@ -353,6 +354,10 @@ impl Platform for Fake {
 
     async fn set_tray_title(&self, title: String) {
         lock(&self.titles).push(title);
+    }
+
+    async fn set_tray_clients(&self, clients: Vec<TrayClient>) {
+        *lock(&self.clients) = clients;
     }
 
     async fn open_tray_menu(&self) {}

@@ -3,6 +3,8 @@
 mod authorization;
 mod autostart;
 pub(crate) mod cli;
+#[cfg(target_os = "macos")]
+mod helped_app;
 pub(crate) mod helper;
 pub(crate) mod hotkey;
 pub(crate) mod launch;

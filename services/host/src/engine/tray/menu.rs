@@ -142,6 +142,9 @@ impl Menu {
             items.extend(groups.map(|group| self.group(texts, group)));
             items.push(self.separator());
         }
+        if is_macos {
+            items.extend(self.clients(words.clients));
+        }
         if look.is_running || is_macos {
             let tun = self.checkbox(texts.tun, look.tun, act(Action::Tun));
             let proxy = self.checkbox(texts.system_proxy, look.system_proxy, act(Action::Proxy));

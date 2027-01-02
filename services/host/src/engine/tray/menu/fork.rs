@@ -4,6 +4,7 @@ use super::{delay_text, Command, Look, Menu};
 use crate::desktop::tray::{TrayBadge, TrayExtra, TrayItem, TrayItemKind, TrayTone};
 use crate::engine::actions::Action;
 use crate::engine::texts::Texts;
+use crate::engine::tray::clients::ROWS;
 use crate::engine::tray::groups::TESTING;
 
 /// Where the app calls a delay slow; see `lib/ui/delay_color.dart`.
@@ -12,6 +13,7 @@ const SLOW_FROM: i32 = 600;
 pub(super) struct Words {
     pub show_window: &'static str,
     pub copy_command: &'static str,
+    pub clients: &'static str,
     rule: &'static str,
     global: &'static str,
     direct: &'static str,
@@ -19,10 +21,11 @@ pub(super) struct Words {
 
 /// Kept out of the ARB files, which stay upstream's.
 pub(super) fn words(language: &str) -> Words {
-    let [show_window, copy_command, rule, global, direct] = match language {
+    let [show_window, copy_command, clients, rule, global, direct] = match language {
         "zh" => [
             "显示主窗口",
             "复制终端代理命令",
+            "进程与客户端",
             "按规则决定每个请求的去向",
             "所有请求都走选定的代理",
             "所有请求都直接连接目标",
@@ -30,6 +33,7 @@ pub(super) fn words(language: &str) -> Words {
         "ja" => [
             "メインウィンドウを表示",
             "ターミナル用プロキシコマンドをコピー",
+            "プロセスとクライアント",
             "リクエストごとにルールで経路を決定",
             "すべてのリクエストを選択したプロキシに転送",
             "すべてのリクエストを直接接続",
@@ -37,6 +41,7 @@ pub(super) fn words(language: &str) -> Words {
         "ko" => [
             "기본 창 표시",
             "터미널 프록시 명령어 복사",
+            "프로세스 및 클라이언트",
             "요청마다 규칙에 따라 경로 결정",
             "모든 요청을 선택한 프록시로 전송",
             "모든 요청을 직접 연결",
@@ -44,6 +49,7 @@ pub(super) fn words(language: &str) -> Words {
         "es" => [
             "Mostrar ventana principal",
             "Copiar comando de proxy para la terminal",
+            "Procesos y clientes",
             "Las reglas deciden el destino de cada solicitud",
             "Todas las solicitudes usan el proxy seleccionado",
             "Todas las solicitudes se conectan directamente",
@@ -51,6 +57,7 @@ pub(super) fn words(language: &str) -> Words {
         "fr" => [
             "Afficher la fenêtre principale",
             "Copier la commande de proxy pour le terminal",
+            "Processus et clients",
             "Les règles décident du trajet de chaque requête",
             "Toutes les requêtes passent par le proxy sélectionné",
             "Toutes les requêtes se connectent directement",
@@ -58,6 +65,7 @@ pub(super) fn words(language: &str) -> Words {
         "ru" => [
             "Показать главное окно",
             "Копировать команду прокси для терминала",
+            "Процессы и клиенты",
             "Маршрут каждого запроса определяют правила",
             "Все запросы идут через выбранный прокси",
             "Все запросы идут напрямую",
@@ -65,6 +73,7 @@ pub(super) fn words(language: &str) -> Words {
         _ => [
             "Show main window",
             "Copy proxy command for terminal",
+            "Processes and clients",
             "Rules decide where each request goes",
             "All requests use the selected proxy",
             "All requests connect directly",
@@ -73,6 +82,7 @@ pub(super) fn words(language: &str) -> Words {
     Words {
         show_window,
         copy_command,
+        clients,
         rule,
         global,
         direct,
@@ -119,6 +129,22 @@ impl Menu {
             });
         }
         submenu
+    }
+
+    /// The header and the rows, all empty: `Platform::set_tray_clients` fills them.
+    pub(super) fn clients(&mut self, title: &str) -> Vec<TrayItem> {
+        let labels = [title].into_iter().chain([""; ROWS]);
+        let rows = labels.map(|label| TrayItem {
+            extra: TrayExtra {
+                is_client: true,
+                is_hidden: true,
+                ..TrayExtra::default()
+            },
+            ..self.item(TrayItemKind::Action, label, None)
+        });
+        let mut rows = rows.collect::<Vec<_>>();
+        rows.push(self.separator());
+        rows
     }
 
     pub(super) fn group_test(&mut self, texts: &Texts, group: &str) -> TrayItem {

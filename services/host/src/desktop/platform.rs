@@ -1,6 +1,6 @@
 use std::future::Future;
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use tokio::io::{AsyncRead, AsyncWrite};
@@ -9,7 +9,7 @@ use super::autostart::LoginItem;
 use super::hotkey::{HotKeyFailure, HotKeySpec};
 use super::network::{NetworkService, NetworkState};
 use super::proxy::{ProxyFailure, ProxySettings};
-use super::tray::{TrayContent, TraySignal};
+use super::tray::{TrayClient, TrayContent, TraySignal};
 use super::wifi::WifiSsidPermission;
 use crate::passwords::Password;
 
@@ -166,6 +166,16 @@ pub trait Platform: Send + Sync + 'static {
     fn show_tray(&self, content: TrayContent) -> impl Future<Output = Result<(), String>> + Send;
 
     fn set_tray_title(&self, title: String) -> impl Future<Output = ()> + Send;
+
+    /// In the rows its menu has for them.
+    fn set_tray_clients(&self, _: Vec<TrayClient>) -> impl Future<Output = ()> + Send {
+        async {}
+    }
+
+    /// The program that a service of the system's works for; the port is the connection's own.
+    fn helped_app(&self, _service: &Path, _port: u16) -> Option<PathBuf> {
+        None
+    }
 
     fn open_tray_menu(&self) -> impl Future<Output = ()> + Send;
 

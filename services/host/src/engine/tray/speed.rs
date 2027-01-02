@@ -126,7 +126,7 @@ fn text(up: i64, down: i64) -> String {
     format!("{}/s\n{}/s", size(up), size(down))
 }
 
-fn size(bytes: i64) -> String {
+pub(super) fn size(bytes: i64) -> String {
     let (mut size, mut unit) = (bytes as f64, 0);
     while size >= 1024.0 && unit < UNITS.len() - 1 {
         size /= 1024.0;

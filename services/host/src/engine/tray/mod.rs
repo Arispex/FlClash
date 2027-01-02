@@ -1,5 +1,6 @@
 //! The tray, which shows what the settings and the run say without the app.
 
+mod clients;
 mod groups;
 mod menu;
 mod speed;
@@ -123,6 +124,9 @@ impl<P: Platform> Tray<P> {
         self.engine
             .spawn(async move { groups.follow_tests(&engine).await });
         let (sees, seen) = watch::channel(true);
+        let (engine, platform) = (self.engine.clone(), self.platform.clone());
+        self.engine
+            .spawn(clients::follow(engine, platform, seen.clone()));
         let (platform, engine) = (self.platform.clone(), self.engine.clone());
         let speeds = self.speeds.clone();
         self.engine.spawn(async move {

@@ -313,3 +313,45 @@ async fn the_speeds_are_read_only_while_someone_can_see_them() {
     system.light(true);
     until(|| last() == "3 B/s\n2 KB/s").await;
 }
+
+#[cfg(target_os = "macos")]
+#[tokio::test]
+async fn the_clients_are_read_while_someone_can_see_them() {
+    use crate::desktop::tray::TraySource;
+    use crate::run::tests::core::Answer;
+
+    let desk = desk(false).await;
+    let core = &desk.app.core;
+    let info = |id: u64, process: &str| {
+        json!({
+            "id": id, "start": id, "network": "tcp", "sourceIp": "127.0.0.1", "sourcePort": 1,
+            "destinationPort": 443, "inboundType": "HTTP", "process": process, "upload": 0,
+            "download": 0, "chains": [], "providerChains": [], "rule": "", "rulePayload": "",
+        })
+    };
+    let listed = json!({"connections": [info(1, "a"), info(2, "b")]});
+    core.next("connection.watch", Answer::Withheld);
+    assert_eq!(core.count("connection.watch"), 0, "nothing runs");
+    let shown = || {
+        let clients = lock(&desk.system.clients).clone();
+        let named = clients.into_iter().map(|client| match client.source {
+            TraySource::Process(name) => format!("{name} {}", client.speed),
+            source => panic!("{source:?}"),
+        });
+        named.collect::<Vec<_>>()
+    };
+    let observed = json!({"startedAt": 7});
+    desk.app.call("run.observed", observed).await.unwrap();
+    until(|| core.count("connection.watch") == 1).await;
+    core.open("connection.watch", listed);
+    until(|| shown() == ["b 0 B/s", "a 0 B/s"]).await;
+    let moved = json!({"counters": [{"id": 1, "upload": 0, "download": 4096}]});
+    core.event("connection.watch", moved);
+    until(|| shown()[0].starts_with("a ") && shown()[0] != "a 0 B/s").await;
+    desk.system.light(false);
+    until(|| shown() == ["a 0 B/s", "b 0 B/s"]).await;
+    assert_eq!(core.count("connection.watch"), 1);
+    let observed = json!({"startedAt": null});
+    desk.app.call("run.observed", observed).await.unwrap();
+    until(|| shown().is_empty()).await;
+}

@@ -9,11 +9,11 @@ mod macos;
 #[cfg(windows)]
 mod windows;
 
-pub use extra::{TrayBadge, TrayExtra, TrayTone};
+pub use extra::{TrayBadge, TrayClient, TrayExtra, TraySource, TrayTone};
 #[cfg(target_os = "linux")]
 pub use linux::{hide, open_menu, set_title, show};
 #[cfg(target_os = "macos")]
-pub use macos::{hide, open_menu, set_title, show};
+pub use macos::{hide, open_menu, set_clients, set_title, show};
 #[cfg(windows)]
 pub use windows::{hide, notify, open_menu, set_title, show};
 

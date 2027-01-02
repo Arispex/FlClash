@@ -1,4 +1,5 @@
 use super::super::emit;
+use super::clients;
 use super::extra::{
     badge_place, draw_badge, draw_note, hide_spare_separators, note_width, NOTE_HEIGHT,
 };
@@ -24,10 +25,10 @@ use objc2_foundation::{
 };
 use std::cell::RefCell;
 
-const DETAIL_GAP: f64 = 20.0;
+pub(super) const DETAIL_GAP: f64 = 20.0;
 const ARROW_GAP: f64 = 6.0;
 const CHECK_GAP: f64 = 3.0;
-const ROOT_WIDTH: f64 = 314.0;
+pub(super) const ROOT_WIDTH: f64 = 314.0;
 const SUBMENU_WIDTH: f64 = 242.0;
 /// Of the node beside a group, which else gives way to keep the menu at its width.
 const NARROWEST_DETAIL: f64 = 60.0;
@@ -126,6 +127,9 @@ impl TrayMenu {
         if entry.kind == TrayItemKind::Separator {
             return NSMenuItem::separatorItem(mtm);
         }
+        if entry.extra.is_client {
+            return clients::item(mtm, entry);
+        }
         let item = NSMenuItem::new(mtm);
         item.setTitle(&NSString::from_str(&entry.label));
         item.setTag(entry.id as isize);
@@ -178,7 +182,7 @@ impl State {
 
 impl ItemContent {
     fn of(entry: &TrayItem) -> Option<Self> {
-        if entry.kind == TrayItemKind::Separator {
+        if entry.kind == TrayItemKind::Separator || entry.extra.is_client {
             return None;
         }
         Some(Self {
@@ -205,15 +209,15 @@ impl ItemContent {
 
 /// The metrics copy the native menu so these rows line up with the separators
 /// the menu still draws.
-struct Style {
-    height: f64,
+pub(super) struct Style {
+    pub(super) height: f64,
     state_x: f64,
-    title_x: f64,
-    trailing: f64,
+    pub(super) title_x: f64,
+    pub(super) trailing: f64,
     highlight_inset: f64,
     highlight_radius: f64,
-    font: Retained<NSFont>,
-    detail_font: Retained<NSFont>,
+    pub(super) font: Retained<NSFont>,
+    pub(super) detail_font: Retained<NSFont>,
     checkmark: Retained<NSImage>,
     arrow: Retained<NSImage>,
 }
@@ -249,6 +253,10 @@ impl Style {
 
 thread_local! {
     static STYLE: Style = Style::current();
+}
+
+pub(super) fn with_style<T>(read: impl FnOnce(&Style) -> T) -> T {
+    STYLE.with(read)
 }
 
 fn symbol(name: &str, size: f64, weight: NSFontWeight) -> Retained<NSImage> {
@@ -509,7 +517,13 @@ pub(super) fn draw_text(
 
 // Before macOS 26 the title starts closer to the state column than a
 // checkmark at the menu font's size is wide, so the mark shrinks to fit.
-fn draw_symbol(image: &NSImage, x: f64, color: &NSColor, max_width: f64, bounds: NSRect) {
+pub(super) fn draw_symbol(
+    image: &NSImage,
+    x: f64,
+    color: &NSColor,
+    max_width: f64,
+    bounds: NSRect,
+) {
     let natural = image.size();
     let scale = (max_width / natural.width).min(1.0);
     let size = NSSize::new(natural.width * scale, natural.height * scale);

@@ -41,7 +41,7 @@ fn what_needs_a_run_is_there_but_hidden_without_one() {
             ..look("en")
         };
         let items = Menu::default().items(look).into_iter();
-        let hidden = items.filter(|item| item.extra.is_hidden);
+        let hidden = items.filter(|item| item.extra.is_hidden && !item.extra.is_client);
         hidden.map(|item| item.label).collect::<Vec<_>>()
     };
     assert_eq!(hidden(false), ["System proxy", "TUN"]);

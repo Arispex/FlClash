@@ -32,6 +32,8 @@ use super::network::{self, NetworkService, NetworkState};
 use super::platform::{Log, Means, Output, Places, Platform, RootStep};
 use super::proxy::{self, ProxyFailure, ProxySettings};
 use super::session::token;
+#[cfg(target_os = "macos")]
+use super::tray::TrayClient;
 use super::tray::{self, TrayContent, TraySignal};
 use super::wifi::{self, WifiSsidPermission};
 use crate::access;
@@ -305,6 +307,16 @@ impl Platform for System {
 
     async fn set_tray_title(&self, title: String) {
         let _ = on_main(|| tray::set_title(title)).await;
+    }
+
+    #[cfg(target_os = "macos")]
+    async fn set_tray_clients(&self, clients: Vec<TrayClient>) {
+        let _ = on_main(|| tray::set_clients(clients)).await;
+    }
+
+    #[cfg(target_os = "macos")]
+    fn helped_app(&self, service: &Path, port: u16) -> Option<PathBuf> {
+        super::helped_app::of(service, port)
     }
 
     async fn open_tray_menu(&self) {

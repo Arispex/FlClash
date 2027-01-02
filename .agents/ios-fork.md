@@ -58,7 +58,7 @@ Shared files the fork edits. After a conflict, or when upstream moved the code e
 | `macos/Runner/Configs/AppInfo.xcconfig`, `macos/Runner/Info.plist`, `macos/Runner.xcodeproj/project.pbxproj` | includes `Fork.xcconfig` last; the display name is `PRODUCT_NAME`; `AppIcon.icon` is the one in `macos/Fork` |
 | `services/door/src/resident/bundle.rs` | `OWN` has the fork's identifier, without which its host finds no data |
 | `services/host/src/engine/tray/mod.rs`, `services/host/src/desktop/system/mod.rs`, `services/host/src/desktop/cli/link.rs`, `services/host/src/desktop/tray/icons.rs` | the fork's name and menu bar images on macOS |
-| `services/host/build.rs`, `services/host/src/engine/texts.rs`, `services/host/src/engine/actions.rs`, `services/host/src/engine/tray/`, `services/host/src/desktop/tray/` | the menu bar's menu; see The macOS Trial |
+| `services/host/build.rs`, `services/host/src/engine/texts.rs`, `services/host/src/engine/actions.rs`, `services/host/src/engine/tray/`, `services/host/src/desktop/tray/`, `services/host/src/desktop/platform.rs`, `services/host/src/desktop/mod.rs` | the menu bar's menu; see The macOS Trial |
 | `lib/common/system.dart` | `isFork`, and no `selfUpdate` where it holds |
 | `plugins/setup/setup_hooks/lib/src/build.dart`, `plugins/setup/setup_hooks/lib/src/dist.dart` | the Core for macOS is built from what `macosFork` returns |
 | `.github/ISSUE_TEMPLATE/` | the forms ask about iOS only and link to the fork's Telegram group; keep upstream's file names, which `issue-gate.test.js` reads |
@@ -358,6 +358,15 @@ the menu bar. Nothing else differs, and nothing of the iOS client's look or syst
 - **The start, the stop and a group's delay test leave the menu open.** An open menu is never rebuilt: `renew` brings
   its rows up to date by their ids. So a row that comes and goes with the run is always there, hidden, and one without a
   delay keeps the place for it. A test's own answer ends its badge, since the Core tells of the delay only later.
+- **Processes and clients** are the five rows that move the most traffic, the fastest first and sorted again each second.
+  `services/host/src/engine/tray/clients.rs` sums the Core's `connection.watch` by app, helpers included, and by address
+  for other devices. It reads during the whole run while the screens are on, so the menu opens with speeds in it, and
+  forgets a client a minute after its last connection. The rows are always there, hidden while empty, and
+  `set_tray_clients` fills them without a new menu. A local connection whose process the Core did not find is left out.
+- **A service of the system's counts as the app it works for**, such as WebKit's network process as Safari. The Core
+  tells only its path, which all its processes share, so `services/host/src/desktop/helped_app.rs` finds the one that has
+  the connection's port and asks the system who is responsible for it. That call is in no header, and without it the
+  service goes by its own name.
 - **The menu has no item for starting at login.** The setting stays in the app.
 - **The icon has the letter of the outbound mode on its corner**, as the menu's badge does.
   `services/host/src/desktop/tray/macos/letter.rs` cuts the letter out of the template, so the system still colors the
