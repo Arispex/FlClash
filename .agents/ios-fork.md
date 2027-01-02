@@ -79,7 +79,8 @@ one still running.
 
 1. Start on `ios` with a clean tree, then `git fetch origin` and read `git log --oneline HEAD..origin/main`.
 2. `git merge --no-commit origin/main`. In a conflict take upstream's side, generated and lock files included, then put
-   back what the table above asks for. Then `git submodule update --init --recursive`.
+   back what the table above asks for. Then `git submodule update --init --recursive`. A merge without a conflict can
+   still lose a fix; the next section has the two to check by hand.
 3. Check the pins against the local toolchain: `concord/rust-toolchain.toml`, and Flutter in `project.md`. A checkout
    may carry a private toolchain in a git-ignored directory; use that one, and install nothing globally unless told to.
 4. If the `concord` pointer moved, go through Changes to the Core.
@@ -92,6 +93,33 @@ one still running.
 8. On a phone, over an install of the version before: the profiles and settings are still there; start and stop, delay
    tests, a switch between Wi-Fi and cellular, waking from the lock screen, the tab bar, the Control Center toggle and
    both shortcuts. Installing over the app stops a running VPN.
+
+### Two Fixes to Check at Every Merge
+
+Without either, the VPN looks fine while some apps stay offline, and no test on a Mac notices. Before the merge is
+committed, read whether upstream has fixed the same fault, and say for each what was found and what was done:
+
+- **Not fixed upstream: keep ours**, also where a conflict or step 2 would take upstream's side.
+- **Fixed upstream:** drop ours whole, with its tests and its text here, and then run its check on a phone.
+- **Unclear:** keep ours and ask the user. A changed line, a patch that no longer applies or a release note is no proof.
+
+| | IPv6 that leads nowhere | Ports the phone's own apps cannot reach |
+|---|---|---|
+| What fails | with IPv6 off, or on a network without it, messengers and others that resolve on their own | with LAN access and the VPN's system proxy on, apps that use the system's HTTP client |
+| Ours | `ios/TunnelRun/IPv6Offer.swift`, its use in `ios/PacketTunnel/PacketTunnelProvider.swift`, the ask `coreIpv6` in `services/tunnel/src/fork.rs` | `ios/Core/patches/18-listening-interface.patch` |
+| Read upstream's | `services/host/src/recipe/vpn.rs`, `ios/TunnelRun/NetworkSettings.swift`, `ios/PacketTunnel/` | `concord/crates/inbound/src/bind.rs` |
+| Fixed once | the tunnel's settings have no IPv6 address, route or resolver while IPv6 is off or the network does not route it. Refusing it in the Core (`refuseIpv6`) is the fault, not the fix | a socket bound to every address is freed from its interface on iOS after it listens, or one on the loopback listens as well |
+| Still in place | `ios/RunnerTests/IPv6OfferTests.swift` and `services/tunnel/src/tests/fork.rs` pass | the build applies the patch |
+| Explained, with the check on a phone | IPv6 | Listening ports, in Changes to the Core |
+
+What upstream did to them, before the merge is committed:
+
+```bash
+git diff HEAD...origin/main -- services/host/src/recipe/vpn.rs ios/TunnelRun ios/PacketTunnel
+git -C concord diff "$(git rev-parse HEAD:concord)" "$(git rev-parse origin/main:concord)" -- crates/inbound/src/bind.rs
+```
+
+Both are faults of iOS. On macOS the TUN has no IPv6 while it is off, and its ports were reachable when tried.
 
 ## The Tab Bar
 
