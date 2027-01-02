@@ -106,7 +106,7 @@ fn a_group_shows_its_node_and_tests_its_own_members() {
             badge("600 ms", TrayTone::Orange),
             badge("Timeout", TrayTone::Red),
             badge("", TrayTone::Red),
-            badge("...", TrayTone::Gray),
+            badge("…", TrayTone::Gray),
         ]
     );
 }

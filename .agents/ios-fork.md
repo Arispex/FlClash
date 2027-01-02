@@ -357,7 +357,7 @@ the menu bar. Nothing else differs, and nothing of the iOS client's look or syst
   files lack, and `services/host/src/desktop/tray/macos/extra.rs` draws it.
 - **The start, the stop and a group's delay test leave the menu open.** An open menu is never rebuilt: `renew` brings
   its rows up to date by their ids. So a row that comes and goes with the run is always there, hidden, and one without a
-  delay keeps the place for it.
+  delay keeps the place for it. A test's own answer ends its badge, since the Core tells of the delay only later.
 - **The menu has no item for starting at login.** The setting stays in the app.
 - **The icon has the letter of the outbound mode on its corner**, as the menu's badge does.
   `services/host/src/desktop/tray/macos/letter.rs` cuts the letter out of the template, so the system still colors the

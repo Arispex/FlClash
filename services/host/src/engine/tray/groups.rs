@@ -104,7 +104,14 @@ impl Groups {
     pub async fn follow_tests(&self, engine: &Engine) {
         let mut moved = engine.delays.moved();
         while moved.changed().await.is_ok() {
-            lock(&self.held).testing = engine.delays.testing();
+            let (testing, measured) = engine.delays.take_measured();
+            {
+                let held = &mut *lock(&self.held);
+                held.testing = testing;
+                for (url, delays) in measured {
+                    held.delays.entry(url).or_default().extend(delays);
+                }
+            }
             self.changed.send_replace(());
             sleep(TOLD_EVERY).await;
         }

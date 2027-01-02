@@ -137,7 +137,7 @@ pub(super) fn delay_badge(texts: &Texts, delay: Option<i32>) -> TrayBadge {
     let text = delay_text(texts, delay).unwrap_or_default();
     match delay {
         Some(TESTING) => TrayBadge {
-            text: "...".into(),
+            text: "…".into(),
             tone: TrayTone::Gray,
         },
         Some(delay) if delay > 0 => TrayBadge {

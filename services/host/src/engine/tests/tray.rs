@@ -263,7 +263,7 @@ async fn a_group_is_tested_from_its_own_menu() {
     assert_eq!(shown("Two"), "");
     desk.app.core.next("delay.test", Answer::Withheld);
     desk.system.click(test().unwrap().id);
-    until(|| shown("Two") == "...").await;
+    until(|| shown("Two") == "…").await;
     assert_eq!(shown("One"), "");
     let seen = desk.app.seen_to("delay.test").await;
     let asked = super::control::call_in(&seen, "delay.test");
@@ -272,7 +272,8 @@ async fn a_group_is_tested_from_its_own_menu() {
     assert!(!other, "{seen:?}");
     let measured = Answer::Result(json!({"value": 45}));
     desk.app.core.release("delay.test", measured);
-    until(|| shown("Two") != "...").await;
+    until(|| shown("Two") != "…").await;
+    assert_eq!(shown("Two"), "45 ms", "nothing else in between");
 }
 
 #[cfg(target_os = "macos")]

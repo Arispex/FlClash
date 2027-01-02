@@ -68,6 +68,8 @@ pub(super) struct Batch {
     pub proxies: Vec<String>,
 }
 
+pub(super) type ByAddress<T> = HashMap<String, T>;
+
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 struct Target {
     url: String,
@@ -95,6 +97,7 @@ struct Window {
     open: watch::Sender<()>,
     changes: Feed,
     moved: watch::Sender<()>,
+    measured: Vec<(Target, i32)>,
 }
 
 #[derive(Serialize)]
@@ -163,15 +166,18 @@ impl Delays {
 
     /// The nodes that wait for a test or are in one, by address.
     #[cfg_attr(not(desktop), expect(dead_code, reason = "only a desktop has a tray"))]
-    pub fn testing(&self) -> HashMap<String, HashSet<String>> {
-        let mut testing: HashMap<_, HashSet<_>> = HashMap::new();
-        for Target { url, proxy } in lock(&self.window).tests.keys() {
-            testing
-                .entry(url.clone())
-                .or_default()
-                .insert(proxy.clone());
+    pub fn take_measured(&self) -> (ByAddress<HashSet<String>>, ByAddress<HashMap<String, i32>>) {
+        let window = &mut *lock(&self.window);
+        let mut testing = ByAddress::<HashSet<_>>::new();
+        for Target { url, proxy } in window.tests.keys() {
+            let nodes = testing.entry(url.clone()).or_default();
+            nodes.insert(proxy.clone());
         }
-        testing
+        let mut measured = ByAddress::<HashMap<_, _>>::new();
+        for (Target { url, proxy }, delay) in window.measured.drain(..) {
+            measured.entry(url).or_default().insert(proxy, delay);
+        }
+        (testing, measured)
     }
 
     fn running(&self, open: &Open, target: &Target) {
@@ -190,6 +196,9 @@ impl Delays {
         let window = &mut *lock(&self.window);
         if is_open(open) {
             window.tests.remove(target);
+            if let Some(delay) = delay.filter(|_| window.moved.receiver_count() > 0) {
+                window.measured.push((target.clone(), delay));
+            }
             window.moved.send_replace(());
             let Target { url, proxy } = target;
             window
@@ -214,6 +223,7 @@ fn is_open(open: &Open) -> bool {
 impl Window {
     fn clear(&mut self) {
         self.open = watch::Sender::default();
+        self.measured.clear();
         if !self.tests.is_empty() {
             self.tests.clear();
             self.moved.send_replace(());

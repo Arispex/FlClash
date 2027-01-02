@@ -3,8 +3,14 @@
 use std::collections::HashMap;
 
 use objc2::rc::Retained;
-use objc2_app_kit::{NSBezierPath, NSColor, NSFont, NSFontWeightSemibold, NSMenu};
-use objc2_foundation::{NSPoint, NSRect, NSSize};
+use objc2::runtime::AnyObject;
+use objc2::AllocAnyThread;
+use objc2_app_kit::{
+    NSAttributedStringNSExtendedStringDrawing, NSBezierPath, NSColor, NSFont, NSFontAttributeName,
+    NSFontWeightMedium, NSFontWeightSemibold, NSForegroundColorAttributeName, NSMenu,
+    NSStringDrawingOptions,
+};
+use objc2_foundation::{NSAttributedString, NSDictionary, NSPoint, NSRect, NSSize, NSString};
 
 use super::menu::{draw_text, text_width, ItemView, TrayMenu};
 use crate::desktop::tray::{TrayBadge, TrayItem, TrayTone};
@@ -13,6 +19,8 @@ const BADGE_HEIGHT: f64 = 16.0;
 const BADGE_PADDING: f64 = 5.0;
 const BADGE_RADIUS: f64 = 3.0;
 const FONT_SIZE: f64 = 11.0;
+const WAITING_WIDTH: f64 = 20.0;
+const WAITING_FONT_SIZE: f64 = 10.0;
 /// As wide as a delay gets, for the row of a node that has none yet.
 const WIDEST: &str = "0000 ms";
 pub(super) const NOTE_HEIGHT: f64 = 18.0;
@@ -22,14 +30,21 @@ fn badge_font() -> Retained<NSFont> {
     NSFont::monospacedDigitSystemFontOfSize_weight(FONT_SIZE, unsafe { NSFontWeightSemibold })
 }
 
-fn width(text: &str) -> f64 {
+fn width(badge: &TrayBadge) -> f64 {
+    match badge.tone {
+        TrayTone::Gray => WAITING_WIDTH,
+        _ => width_of(&badge.text),
+    }
+}
+
+fn width_of(text: &str) -> f64 {
     (text_width(text, &badge_font()) + 2.0 * BADGE_PADDING).max(BADGE_HEIGHT)
 }
 
 pub(super) fn badge_place(badge: &TrayBadge) -> f64 {
     match badge.text.chars().count() {
-        1 => width(&badge.text),
-        _ => width(&badge.text).max(width(WIDEST)),
+        1 if badge.tone == TrayTone::Blue => width(badge),
+        _ => width(badge).max(width_of(WIDEST)),
     }
 }
 
@@ -37,7 +52,7 @@ pub(super) fn draw_badge(badge: &TrayBadge, end: f64, bounds: NSRect) -> f64 {
     if badge.text.is_empty() {
         return 0.0;
     }
-    let width = width(&badge.text);
+    let width = width(badge);
     let fill = match badge.tone {
         TrayTone::Blue => NSColor::systemBlueColor(),
         TrayTone::Gray => NSColor::colorWithWhite_alpha(0.65, 1.0),
@@ -53,11 +68,38 @@ pub(super) fn draw_badge(badge: &TrayBadge, end: f64, bounds: NSRect) -> f64 {
     );
     NSBezierPath::bezierPathWithRoundedRect_xRadius_yRadius(area, BADGE_RADIUS, BADGE_RADIUS)
         .fill();
-    let text = text_width(&badge.text, &badge_font());
-    let x = end - (width + text) / 2.0;
-    let white = NSColor::whiteColor();
-    draw_text(&badge.text, x, text, &white, &badge_font(), bounds);
+    let font = match badge.tone {
+        TrayTone::Gray => {
+            NSFont::systemFontOfSize_weight(WAITING_FONT_SIZE, unsafe { NSFontWeightMedium })
+        }
+        _ => badge_font(),
+    };
+    draw_centered(&badge.text, &font, area);
     width
+}
+
+/// Across by its ink, and on the line that centers a capital, which every badge shares.
+fn draw_centered(text: &str, font: &NSFont, area: NSRect) {
+    let (white, font): (&AnyObject, &AnyObject) = (&NSColor::whiteColor(), font);
+    let keys = unsafe { [NSFontAttributeName, NSForegroundColorAttributeName] };
+    let text = unsafe {
+        NSAttributedString::initWithString_attributes(
+            NSAttributedString::alloc(),
+            &NSString::from_str(text),
+            Some(&NSDictionary::from_slices(&keys, &[font, white])),
+        )
+    };
+    let by_ink = NSStringDrawingOptions::UsesDeviceMetrics;
+    let ink = text.boundingRectWithSize_options_context(NSSize::ZERO, by_ink, None);
+    let line = NSPoint::new(
+        area.origin.x + (area.size.width - ink.size.width) / 2.0 - ink.origin.x,
+        area.origin.y + (area.size.height + badge_font().capHeight()) / 2.0,
+    );
+    text.drawWithRect_options_context(
+        NSRect::new(line, NSSize::ZERO),
+        NSStringDrawingOptions::empty(),
+        None,
+    );
 }
 
 fn note_font() -> Retained<NSFont> {
